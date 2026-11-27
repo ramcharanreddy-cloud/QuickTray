@@ -6,7 +6,7 @@
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square" />
   <img alt="PySide6" src="https://img.shields.io/badge/UI-PySide6-41CD52?style=flat-square" />
   <img alt="Portable" src="https://img.shields.io/badge/distribution-portable-805AD5?style=flat-square" />
-  <p><a href="../../releases/latest"><strong>Download QuickTray</strong></a> · <a href="#getting-started">Getting started</a> · <a href="docs/BUILD.md">Build from source</a></p>
+  <p><a href="../../releases"><strong>Download QuickTray</strong></a> · <a href="#getting-started">Getting started</a> · <a href="#development">Build from source</a></p>
 </div>
 
 ## Overview
@@ -28,9 +28,9 @@ QuickTray brings recent local files into a compact floating workspace. Drag a sc
 
 ## Getting started
 
-1. Download `QuickTray.exe` from the [latest release](../../releases/latest).
-2. Save it in a folder you control and scan it with your antivirus.
-3. Launch it. No separate Python installation is required for the bundled executable.
+1. Download the portable ZIP from the [releases page](../../releases).
+2. Extract the entire ZIP into a folder you control and scan it with your antivirus. Keep `_internal` alongside `QuickTray.exe`.
+3. Launch `QuickTray.exe`. No separate Python installation is required for the bundled executable.
 4. Press **Ctrl + Shift + Space** to show or hide the tray. The notification-area icon provides an alternative.
 
 The initial release is intended for Windows. Compatibility across Windows versions and architectures has not been independently established. Unsigned builds may trigger Windows security warnings; investigate warnings rather than disabling protection.
@@ -60,8 +60,8 @@ py -m pip install -r requirements.txt
 py quicktray.py
 ```
 
-See [build instructions](docs/BUILD.md), [architecture](docs/ARCHITECTURE.md) and [contributing](CONTRIBUTING.md).
+Build the portable distribution with `python -m PyInstaller --noconfirm --clean QuickTray.spec` using PyInstaller 6.22.3 and Python 3.14.6. See [contributing](CONTRIBUTING.md).
 
 ## Project status
 
-Initial portable release preparation. See [changelog](CHANGELOG.md). Licensing terms are pending the repository owner's decision; public visibility alone does not grant reuse rights.
+Initial portable release preparation. See [changelog](CHANGELOG.md). QuickTray application code is intended to be MIT-licensed; see the repository LICENSE. Bundled dependencies retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md), [source availability](SOURCE_CODE.md) and [privacy](PRIVACY.md).
