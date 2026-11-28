@@ -30,9 +30,13 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         for name,tip,fn in [('add','Add watched folder',self.add_folder),('refresh','Refresh files',self.manual_refresh),('settings','Settings',self.bubble_menu)]:
             b=QPushButton(); b.setFixedSize(26,26); b.setIconSize(QSize(17,17)); b.setToolTip(tip); b.setAccessibleName(tip); b.setCursor(Qt.CursorShape.PointingHandCursor); b.clicked.connect(fn); self.buttons[name]=b
         self.spin_angle=0; self.spin_timer=QTimer(self); self.spin_timer.setInterval(25); self.spin_timer.timeout.connect(self.spin_step)
-        self.files=Files(); self.files.setViewMode(QListWidget.ViewMode.IconMode); self.files.setFlow(QListWidget.Flow.LeftToRight); self.files.setWrapping(True); self.files.setIconSize(QSize(76,60)); self.files.setGridSize(QSize(110,100)); self.files.setResizeMode(QListWidget.ResizeMode.Adjust); self.files.setDragDropMode(QListWidget.DragDropMode.DragOnly); self.files.setDefaultDropAction(Qt.DropAction.CopyAction); self.files.setDragEnabled(True); self.files.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection); self.files.setHorizontalScrollMode(QListWidget.ScrollMode.ScrollPerPixel); self.files.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded); self.files.itemDoubleClicked.connect(self.open_file); self.files.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu); self.files.customContextMenuRequested.connect(self.menu)
-        self.files.setSpacing(0); self.files.setUniformItemSizes(True); self.files.setMovement(QListWidget.Movement.Snap); self.files.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.files.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerItem); self.files.setDragEnabled(True); self.files.setAcceptDrops(False); self.files.viewport().setAcceptDrops(False); self.files.setItemDelegate(CardDelegate(self.files)); self.files.layout_timer.start(0); self.files.setMouseTracking(True); self.files.setWordWrap(False); self.files.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        self.files=Files(); self.files.setViewMode(QListWidget.ViewMode.IconMode); self.files.setFlow(QListWidget.Flow.LeftToRight); self.files.setWrapping(True); self.files.setIconSize(QSize(76,60)); self.files.setGridSize(QSize(110,100)); self.files.setResizeMode(QListWidget.ResizeMode.Adjust); self.files.setDragDropMode(QListWidget.DragDropMode.DragDrop); self.files.setDefaultDropAction(Qt.DropAction.CopyAction); self.files.setDragEnabled(True); self.files.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection); self.files.setHorizontalScrollMode(QListWidget.ScrollMode.ScrollPerPixel); self.files.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded); self.files.itemDoubleClicked.connect(self.open_file); self.files.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu); self.files.customContextMenuRequested.connect(self.menu)
+        self.files.setSpacing(0); self.files.setUniformItemSizes(True); self.files.setMovement(QListWidget.Movement.Snap); self.files.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.files.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerItem); self.files.setDragEnabled(True); self.files.setAcceptDrops(True); self.files.viewport().setAcceptDrops(True); self.files.setItemDelegate(CardDelegate(self.files)); self.files.layout_timer.start(0); self.files.setMouseTracking(True); self.files.setWordWrap(False); self.files.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.files.dropped.connect(lambda: self.hide_animated() if self.auto_hide else None)
+        self.held_files = []
+        self.scan_signature = None
+        self.last_scan = ([], {})
+        self.files.files_received.connect(self.receive_files)
         self.count=QLabel(self); self.count.hide()
         self.layout_style=self.settings.value('layout_style','shelf',type=str)
         if self.layout_style not in ('shelf','island'): self.layout_style='shelf'
@@ -53,6 +57,41 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         if geometry is not None: self.restoreGeometry(geometry)
         self.resize(max(self.width(),330),max(self.height(),self.minimumHeight()))
         if not any(screen.availableGeometry().intersects(self.frameGeometry()) for screen in QApplication.screens()): self.move(30,30)
+
+    def receive_files(self, paths):
+        known = {os.path.normcase(os.path.normpath(p))
+                 for p in self.held_files}
+        for path in paths:
+            path = os.path.normpath(path)
+            key = os.path.normcase(path)
+            if safe_file(path) and key not in known:
+                self.held_files.insert(0, path)
+                known.add(key)
+        self.held_files = self.held_files[:100]
+        self.render_held_files()
+
+    def render_held_files(self):
+        recent, images = self.last_scan
+        combined = []
+        known = set()
+        self.held_files = [p for p in self.held_files if safe_file(p)]
+
+        for path in self.held_files:
+            try:
+                stamp = os.stat(path).st_mtime
+            except OSError:
+                continue
+            key = os.path.normcase(os.path.normpath(path))
+            combined.append((path, stamp))
+            known.add(key)
+
+        for path, stamp in recent:
+            key = os.path.normcase(os.path.normpath(path))
+            if key not in known:
+                combined.append((path, stamp))
+                known.add(key)
+
+        self.render_files(combined, images)
 
     def build_layout(self):
         from ui import glass_shelf, floating_island
@@ -165,7 +204,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         if getattr(self,"island_transition",None) is not None or self.files.dragging or QApplication.mouseButtons() & Qt.MouseButton.LeftButton: return
         if self.scanning: return
         self.scanning=True
-        self.scan_request.emit((tuple(self.folders),tuple(self.favourites),dict(self.signature or [])))
+        self.scan_request.emit((tuple(self.folders),tuple(self.favourites),dict(self.scan_signature or [])))
     @Slot(object)
     def apply_scan(self, payload):
         self.scanning=False
@@ -173,7 +212,11 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         if result is None: return
         if folders!=tuple(self.folders) or favourites!=tuple(self.favourites):
             QTimer.singleShot(0,self.refresh); return
-        recent,images=result
+        self.last_scan = result
+        self.scan_signature = result[0]
+        self.render_held_files()
+
+    def render_files(self, recent, images):
         if recent==self.signature: return
         if getattr(self,"island_transition",None) is not None or self.files.dragging or QApplication.mouseButtons() & Qt.MouseButton.LeftButton: return
         selected={i.data(Qt.ItemDataRole.UserRole) for i in self.files.selectedItems()}
@@ -219,7 +262,11 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
     def menu(self,pos):
         item=self.files.itemAt(pos)
         if not item: return
-        path=item.data(Qt.ItemDataRole.UserRole); menu=QMenu(self); op=menu.addAction('Open'); folder=menu.addAction('Show in File Explorer'); copy=menu.addAction('Copy file'); cp=menu.addAction('Copy path'); fav=menu.addAction('Unpin favourite' if path in self.favourites else 'Pin favourite'); action=menu.exec(self.files.mapToGlobal(pos))
+        path=item.data(Qt.ItemDataRole.UserRole); menu=QMenu(self); op=menu.addAction('Open'); folder=menu.addAction('Show in File Explorer'); copy=menu.addAction('Copy file'); cp=menu.addAction('Copy path'); fav=menu.addAction('Unpin favourite' if path in self.favourites else 'Pin favourite'); remove = menu.addAction('Remove from holding area') if path in self.held_files else None; action=menu.exec(self.files.mapToGlobal(pos))
+        if remove is not None and action == remove:
+            self.held_files.remove(path)
+            self.render_held_files()
+            return
         if not safe_file(path): return
         if action==fav:
             if path in self.favourites: self.favourites.remove(path)

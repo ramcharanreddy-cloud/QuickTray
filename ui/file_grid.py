@@ -41,6 +41,7 @@ class DragHandle(QLabel):
 
 class Files(QListWidget):
     dropped = Signal()
+    files_received = Signal(list)
     dragging = False
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -95,6 +96,40 @@ class Files(QListWidget):
     def mouseReleaseEvent(self, event):
         self.press_pos = None
         super().mouseReleaseEvent(event)
+
+
+    def dragEnterEvent(self, event):
+        if event.source() is not self and event.mimeData().hasUrls():
+            event.setDropAction(Qt.DropAction.CopyAction)
+            event.accept()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event):
+        if event.source() is not self and event.mimeData().hasUrls():
+            event.setDropAction(Qt.DropAction.CopyAction)
+            event.accept()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event):
+        if event.source() is self:
+            event.ignore()
+            return
+
+        paths = []
+        for url in event.mimeData().urls():
+            if url.isLocalFile():
+                path = url.toLocalFile()
+                if safe_file(path):
+                    paths.append(path)
+
+        if paths:
+            self.files_received.emit(paths)
+            event.setDropAction(Qt.DropAction.CopyAction)
+            event.accept()
+        else:
+            event.ignore()
 
     def startDrag(self, actions):
         if self.dragging: return
