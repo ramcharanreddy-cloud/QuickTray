@@ -58,9 +58,10 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         self.favourites = [x for x in self.favourites if safe_file(x)]
         self.signature=None; self.offset=None; self.icons=QFileIconProvider()
         self.outer=QVBoxLayout(self); self.outer.setContentsMargins(1,1,1,1)
+        from ui.motion_button import MotionButton
         self.buttons={}
         for name,tip,fn in [('add','Browse files',self.browse_files),('folders','Watched folders',self.show_watched_folders),('stack','Expand images',self.toggle_image_stack),('refresh','Refresh files',self.manual_refresh),('settings','Settings',self.bubble_menu)]:
-            b=QPushButton(); b.setFixedSize(28,28); b.setIconSize(QSize(18,18)); b.setToolTip(tip); b.setAccessibleName(tip); b.setCursor(Qt.CursorShape.PointingHandCursor); b.clicked.connect(fn); self.buttons[name]=b
+            b=MotionButton(self); b.setFixedSize(28,28); b.setIconSize(QSize(16,16)); b.setToolTip(tip); b.setAccessibleName(tip); b.setCursor(Qt.CursorShape.PointingHandCursor); b.clicked.connect(fn); self.buttons[name]=b
         self.spin_angle=0; self.spin_timer=QTimer(self); self.spin_timer.setInterval(25); self.spin_timer.timeout.connect(self.spin_step)
         self.files=Files(); self.files.setViewMode(QListWidget.ViewMode.IconMode); self.files.setFlow(QListWidget.Flow.LeftToRight); self.files.setWrapping(True); self.files.setIconSize(QSize(76,60)); self.files.setGridSize(QSize(110,100)); self.files.setResizeMode(QListWidget.ResizeMode.Adjust); self.files.setDragDropMode(QListWidget.DragDropMode.DragDrop); self.files.setDefaultDropAction(Qt.DropAction.CopyAction); self.files.setDragEnabled(True); self.files.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection); self.files.setHorizontalScrollMode(QListWidget.ScrollMode.ScrollPerPixel); self.files.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded); self.files.itemDoubleClicked.connect(self.open_file); self.files.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu); self.files.customContextMenuRequested.connect(self.menu)
         self.files.setSpacing(0); self.files.setUniformItemSizes(True); self.files.setMovement(QListWidget.Movement.Snap); self.files.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.files.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerItem); self.files.setDragEnabled(True); self.files.setAcceptDrops(True); self.files.viewport().setAcceptDrops(True); self.files.setItemDelegate(CardDelegate(self.files)); self.files.layout_timer.start(0); self.files.setMouseTracking(True); self.files.setWordWrap(False); self.files.setTextElideMode(Qt.TextElideMode.ElideMiddle)
@@ -221,7 +222,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
     def build_navigation(self):
         from PySide6.QtWidgets import QStackedWidget, QButtonGroup, QLineEdit
 
-        self.nav = QWidget(self)
+        from ui.tray_surface import FluidNavigation
+        self.nav = FluidNavigation(self)
         row = QHBoxLayout(self.nav)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(2)
@@ -233,6 +235,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         for index, name in enumerate(("Files", "Clipboard")):
             button = QPushButton(name)
             button.setObjectName("navTab")
+            button.setAccessibleName(name)
+            button.setToolTip(name)
             button.setCheckable(True)
             button.setFixedSize(48 if index == 0 else 76, 26)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -240,7 +244,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.nav_buttons.append(button)
             row.addWidget(button)
 
-        self.content_stack = QStackedWidget(self)
+        from ui.tray_surface import FluidContentStack
+        self.content_stack = FluidContentStack(self)
         self.content_stack.setMinimumSize(0, 0)
         self.content_stack.addWidget(self.files)
 
@@ -454,8 +459,19 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             ].setChecked(True)
             return
 
-        self.content_stack.setCurrentIndex(index)
+        self.content_stack.switch_animated(index)
         self.nav_buttons[index].setChecked(True)
+        self.nav.select(index)
+
+        for name in ("add", "folders"):
+            self.buttons[name].setVisible(index == 0)
+
+        toolbar = getattr(self, "adaptive_toolbar", None)
+
+        if toolbar is not None:
+            toolbar.separator.setVisible(
+                index == 0 and toolbar.mode == 0
+            )
 
         self.buttons["add"].setEnabled(index == 0)
         self.buttons["folders"].setEnabled(index == 0)
@@ -642,6 +658,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
 
     def build_layout(self):
+        from ui.tray_surface import SatinPanel
         from ui import glass_shelf
         from PySide6.QtWidgets import QLayout, QSizePolicy
 
@@ -666,7 +683,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.content_stack.setParent(self)
             for button in self.buttons.values(): button.setParent(self)
             self.outer.removeWidget(self.panel); self.panel.hide(); self.panel.deleteLater()
-        self.panel=QWidget(); self.panel.setObjectName('panel'); self.outer.addWidget(self.panel)
+        self.panel=SatinPanel(self); self.outer.addWidget(self.panel)
         layout=QVBoxLayout(self.panel); layout.setContentsMargins(10,8,10,6); layout.setSpacing(4)
         self.setMinimumSize(140, 140)
         self.setMaximumSize(16777215, 16777215)
@@ -680,6 +697,18 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         self.outer.invalidate()
         self.outer.activate()
         self.files.layout_timer.start(0)
+
+        files_mode = self.content_stack.currentIndex() == 0
+
+        for name in ("add", "folders"):
+            self.buttons[name].setVisible(files_mode)
+
+        toolbar = getattr(self, "adaptive_toolbar", None)
+
+        if toolbar is not None:
+            toolbar.separator.setVisible(
+                files_mode and toolbar.mode == 0
+            )
 
     def toggle_collapse(self):
         from ui.effects import animate_orb_transition
@@ -854,6 +883,23 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             make_icon("hide"), "Hide QuickTray"
         )
 
+        refresh = menu.addAction(
+            make_icon("refresh"), "Refresh files"
+        )
+        refresh.setEnabled(
+            self.content_stack.currentIndex() == 0
+        )
+
+        collapse = menu.addAction(
+            make_icon("collapse"), "Collapse tray"
+        )
+
+        menu.addSeparator()
+
+        exit_action = menu.addAction(
+            make_icon("exit"), "Exit QuickTray"
+        )
+
         # Use the monitor containing the menu button.
         button = self.buttons["settings"]
         anchor = button.mapToGlobal(
@@ -959,6 +1005,12 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.options()
         elif action == hide:
             self.hide_animated()
+        elif action == refresh:
+            self.manual_refresh()
+        elif action == collapse:
+            self.toggle_collapse()
+        elif action == exit_action:
+            self.exit_app()
 
     def manual_refresh(self):
         self.spin_angle=0; self.spin_timer.start(); QTimer.singleShot(0,self.refresh)

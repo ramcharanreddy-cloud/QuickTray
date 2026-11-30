@@ -51,7 +51,7 @@ class ThemeMixin:
             }}
             QPushButton#navTab:checked,
             QWidget#pill QPushButton#navTab:checked {{
-                background:{selected};
+                background:transparent;
                 color:{fg};
                 border-radius:5px;
             }}
@@ -60,6 +60,29 @@ class ThemeMixin:
             }}
             QPushButton:disabled {{
                 color:{muted};
+            }}
+            QWidget#fluidNavigation QPushButton#navTab {{
+                background:transparent;
+                font-family:'Segoe UI Variable','Segoe UI';
+                font-size:12px;
+                font-weight:400;
+                border-radius:7px;
+            }}
+            QWidget#fluidNavigation QPushButton#navTab:checked {{
+                background:transparent;
+                font-weight:600;
+                color:{fg};
+            }}
+            QWidget#fluidNavigation QPushButton#navTab:hover,
+            QWidget#fluidNavigation QPushButton#navTab:pressed,
+            QWidget#fluidNavigation QPushButton#navTab:checked:hover,
+            QWidget#fluidNavigation QPushButton#navTab:checked:pressed {{
+                background:transparent;
+                color:{fg};
+            }}
+            QFrame#toolbarDivider {{
+                background:rgba(128,128,128,31);
+                border:0;
             }}
             QLineEdit#clipboardSearch {{
                 background:{hover};
@@ -104,5 +127,21 @@ class ThemeMixin:
 
         self.icon_color=fg
         for name,button in self.buttons.items(): button.setIcon(toolbar_icon(name,fg))
+        toolbar = getattr(
+            self, "adaptive_toolbar", None
+        )
+
+        if toolbar is not None and toolbar.mode == 2:
+            for index, button in enumerate(
+                self.nav_buttons
+            ):
+                button.setIcon(
+                    toolbar_icon(
+                        ("nav_files", "nav_clipboard")[index],
+                        fg
+                    )
+                )
+
         self.sync_stack_button()
         self.files.viewport().update()
+

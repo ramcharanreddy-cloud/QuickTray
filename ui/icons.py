@@ -34,8 +34,53 @@ def _render_toolbar_icon(name, color, angle=0):
     p.translate(12,12); p.rotate(angle); p.translate(-12,-12)
     pen=QPen(QColor(color),1.8); pen.setCapStyle(Qt.PenCapStyle.RoundCap); pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin); p.setPen(pen)
     def line(x,y,a,b): p.drawLine(QPointF(x,y),QPointF(a,b))
-    if name=='add':
-        p.drawRoundedRect(QRectF(3,7,18,13),2,2); line(4,7,4,4); line(4,4,10,4); line(10,4,13,7); line(12,10,12,17); line(8.5,13.5,15.5,13.5)
+    if name == "add":
+        path = QPainterPath(QPointF(6,3))
+        path.lineTo(14,3)
+        path.lineTo(20,9)
+        path.lineTo(20,19)
+        path.quadTo(20,21,18,21)
+        path.lineTo(6,21)
+        path.quadTo(4,21,4,19)
+        path.lineTo(4,5)
+        path.quadTo(4,3,6,3)
+        path.closeSubpath()
+        p.drawPath(path)
+        line(14,3,14,9)
+        line(14,9,20,9)
+        line(12,12,12,18)
+        line(9,15,15,15)
+
+    elif name == "nav_files":
+        p.drawRoundedRect(
+            QRectF(3,7,13,14),2,2
+        )
+        path = QPainterPath(QPointF(8,4))
+        path.lineTo(18,4)
+        path.quadTo(21,4,21,7)
+        path.lineTo(21,17)
+        p.drawPath(path)
+        line(7,12,12,12)
+        line(7,16,12,16)
+
+    elif name == "nav_clipboard":
+        path = QPainterPath(QPointF(8,5))
+        path.lineTo(6,5)
+        path.quadTo(4,5,4,7)
+        path.lineTo(4,19)
+        path.quadTo(4,21,6,21)
+        path.lineTo(18,21)
+        path.quadTo(20,21,20,19)
+        path.lineTo(20,7)
+        path.quadTo(20,5,18,5)
+        path.lineTo(16,5)
+        p.drawPath(path)
+        p.drawRoundedRect(
+            QRectF(8,3,8,5),2,2
+        )
+        line(8,12,16,12)
+        line(8,16,14,16)
+
     elif name=='folders':
         p.drawRoundedRect(QRectF(3,7,18,13),2,2)
         line(4,7,4,4)
