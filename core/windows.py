@@ -1,3 +1,4 @@
+from ui.dialogs import Dialogs
 import sys, ctypes, atexit
 from ctypes import wintypes
 from PySide6.QtCore import QTimer
@@ -18,12 +19,12 @@ def main():
     mutex=kernel.CreateMutexW(None, False, r'Local\QuickTray.Application.v7')
     error=ctypes.get_last_error()
     if not mutex:
-        QMessageBox.critical(None,'QuickTray','Unable to acquire application lock.')
+        Dialogs.critical(None,'QuickTray','Unable to acquire application lock.')
         sys.exit(1)
     if error==183:
         kernel.CloseHandle(mutex)
         if '--hidden' not in sys.argv:
-            QMessageBox.information(None,'QuickTray','Already running. Press Ctrl+Shift+Space or use the tray icon.')
+            Dialogs.information(None,'QuickTray','Already running. Press Ctrl+Shift+Space or use the tray icon.')
         sys.exit(0)
     atexit.register(kernel.CloseHandle, mutex)
     app.setQuitOnLastWindowClosed(False)
@@ -54,7 +55,7 @@ def main():
     if registered:
         app.aboutToQuit.connect(lambda: user32.UnregisterHotKey(None, 1))
     else:
-        QMessageBox.warning(tray, 'QuickTray', 'Ctrl+Shift+Space could not be registered. Close older QuickTray instances or use the system tray menu.')
+        Dialogs.warning(tray, 'QuickTray', 'Ctrl+Shift+Space could not be registered. Close older QuickTray instances or use the system tray menu.')
     system.activated.connect(lambda reason: flip() if reason==QSystemTrayIcon.ActivationReason.Trigger else None)
     def cleanup():
         tray.timer.stop()

@@ -1,9 +1,8 @@
-from PySide6.QtCore import Qt, QTimer, QMimeData, QUrl, QSize, Signal, QRectF, QEvent
+from PySide6.QtCore import Qt, QTimer, QMimeData, QUrl, QSize, Signal, QRectF, QEvent, QPointF
 from PySide6.QtGui import QDrag, QPainter, QColor, QPen
 from PySide6.QtWidgets import QApplication, QListWidget, QStyledItemDelegate, QStyleOptionViewItem, QStyle, QLabel
 from core.security import safe_file
 from ui.animations import Motion
-from ui.effects import glare
 
 class CardDelegate(QStyledItemDelegate):
     def sizeHint(self, option, index):
@@ -11,33 +10,226 @@ class CardDelegate(QStyledItemDelegate):
     def paint(self,painter,option,index):
         opt=QStyleOptionViewItem(option); self.initStyleOption(opt,index)
         painter.save(); painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r=QRectF(opt.rect).adjusted(4,4,-4,-4); selected=bool(opt.state & QStyle.StateFlag.State_Selected); hover=bool(opt.state & QStyle.StateFlag.State_MouseOver)
+        r=QRectF(opt.rect).adjusted(3,3,-3,-3); selected=bool(opt.state & QStyle.StateFlag.State_Selected); hover=bool(opt.state & QStyle.StateFlag.State_MouseOver)
         view=self.parent(); dark=view.window().dark
         path=index.data(Qt.ItemDataRole.UserRole); strength=view.motion.hover.get(path,0)
-        progress=view.motion.progress(path); painter.setOpacity(.45+.55*progress); painter.translate(0,4*(1-progress))
+        progress=view.motion.progress(path); painter.setOpacity(.85+.15*progress); painter.translate(0,2*(1-progress))
         if selected or hover:
-            bg=('#52545b' if selected else '#41434a') if dark else ('#d4dce8' if selected else '#e5e7eb')
-            painter.setBrush(QColor(bg)); painter.setPen(Qt.PenStyle.NoPen); painter.drawRoundedRect(r,10,10)
-        if strength: glare(painter,r,strength)
-        size=QSize(76,56); icon=opt.icon.pixmap(size); actual=icon.deviceIndependentSize()
-        target=QRectF(r.center().x()-actual.width()/2,r.top()+5+(56-actual.height())/2,actual.width(),actual.height()); target.adjust(-3*strength,-5*strength,3*strength,1*strength); painter.drawPixmap(target,icon,QRectF(icon.rect()))
+            bg=('#48494d' if selected else '#37383c') if dark else ('#d4dce8' if selected else '#e5e7eb')
+            painter.setBrush(QColor(bg)); painter.setPen(Qt.PenStyle.NoPen); painter.drawRoundedRect(r,6,6)
+        if selected:
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(
+                QColor("#85878c" if dark else "#8493a5"), 1
+            ))
+            painter.drawRoundedRect(r, 6, 6)
+        from ui.menus import is_image
+
+        role = int(Qt.ItemDataRole.UserRole)
+        stack_count = index.data(role + 20)
+        image = is_image(path)
+
+        amount = max(
+            0.0, min(1.0, float(strength))
+        )
+
+        if view.dragging or view.drop_active:
+            amount = 0.0
+
+        pressed = (
+            image
+            and getattr(view, "_pressed_image", None) == path
+            and not view.dragging
+        )
+
+        painter.save()
+        painter.setClipRect(r)
+        painter.setRenderHint(
+            QPainter.RenderHint.SmoothPixmapTransform
+        )
+
+        def photo(icon, cx, cy, width, height,
+                  angle=0, frame=False):
+            painter.save()
+            painter.translate(cx, cy)
+            painter.rotate(angle)
+
+            pix = icon.pixmap(
+                QSize(int(width), int(height))
+            )
+
+            actual = pix.deviceIndependentSize()
+            target = QRectF(
+                -actual.width()/2,
+                -actual.height()/2,
+                actual.width(),
+                actual.height()
+            )
+
+            if frame:
+                painter.setPen(
+                    QPen(QColor("#85878c"), 0.8)
+                )
+                painter.setBrush(QColor(
+                    "#42444a" if dark else "#e1e3e7"
+                ))
+                painter.drawRoundedRect(
+                    QRectF(
+                        -width/2, -height/2,
+                        width, height
+                    ),
+                    3, 3
+                )
+
+            painter.drawPixmap(
+                target, pix, QRectF(pix.rect())
+            )
+            painter.restore()
+
+        cx = r.center().x()
+        cy = r.top() + 27
+
+        scale = (
+            0.94 if pressed
+            else 1 + 0.04*amount
+        )
+
+        if stack_count:
+            back_icons = index.data(role + 21) or []
+
+            for number, icon in enumerate(back_icons):
+                direction = -1 if number == 0 else 1
+
+                photo(
+                    icon,
+                    cx + direction * (5 + 6*amount),
+                    cy - 4 - 2*amount,
+                    54, 36,
+                    direction * (12 + 7*amount),
+                    True
+                )
+
+            photo(
+                opt.icon,
+                cx, cy - 3*amount,
+                62*scale, 40*scale,
+                frame=True
+            )
+
+            badge = QRectF(
+                cx+13, r.top()+34, 27, 17
+            )
+
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor("#232427"))
+            painter.drawRoundedRect(badge, 6, 6)
+
+            painter.setPen(QColor("#ffffff"))
+            font = painter.font()
+            font.setPixelSize(10)
+            font.setBold(True)
+            painter.setFont(font)
+
+            painter.drawText(
+                badge,
+                Qt.AlignmentFlag.AlignCenter,
+                str(stack_count)
+            )
+
+        elif image:
+            photo(
+                opt.icon,
+                cx, cy - 3*amount,
+                70*scale, 48*scale
+            )
+
+        else:
+            photo(
+                opt.icon,
+                cx, r.top()+26,
+                70, 48
+            )
+
+        painter.restore()
+
+        if selected and not stack_count:
+            center = QPointF(r.right()-9, r.top()+9)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor("#666b73"))
+            painter.drawEllipse(center, 7, 7)
+            painter.setPen(QPen(
+                QColor("#ffffff"), 1.5,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap
+            ))
+            painter.drawLine(
+                center + QPointF(-3, 0),
+                center + QPointF(-1, 2)
+            )
+            painter.drawLine(
+                center + QPointF(-1, 2),
+                center + QPointF(3, -3)
+            )
         painter.setPen(QColor('#f1f1f7' if dark else '#292932')); painter.setFont(opt.font)
-        text=opt.fontMetrics.elidedText(opt.text,Qt.TextElideMode.ElideMiddle,int(r.width()-8)); painter.drawText(QRectF(r.left()+4,r.top()+65,r.width()-8,17),Qt.AlignmentFlag.AlignCenter,text); painter.restore()
+        text=opt.fontMetrics.elidedText(opt.text,Qt.TextElideMode.ElideMiddle,int(r.width()-4)); painter.drawText(QRectF(r.left()+2,r.bottom()-19,r.width()-4,17),Qt.AlignmentFlag.AlignCenter,text); painter.restore()
 
 
 
 class DragHandle(QLabel):
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
-            self.offset = event.globalPosition().toPoint() - self.window().pos()
+            self.offset = (
+                event.globalPosition().toPoint()
+                - self.window().pos()
+            )
             event.accept()
+
     def mouseMoveEvent(self, event):
-        if event.buttons() & Qt.MouseButton.LeftButton and getattr(self, 'offset', None) is not None:
-            self.window().move(event.globalPosition().toPoint() - self.offset)
+        from PySide6.QtWidgets import QApplication
+
+        if (
+            event.buttons() & Qt.MouseButton.LeftButton
+            and getattr(self, "offset", None) is not None
+        ):
+            tray = self.window()
+            cursor = event.globalPosition().toPoint()
+
+            screen = (
+                QApplication.screenAt(cursor)
+                or tray.screen()
+                or QApplication.primaryScreen()
+            )
+
+            area = screen.availableGeometry()
+            target = cursor - self.offset
+
+            max_x = max(
+                area.left(),
+                area.right() - tray.width() + 1
+            )
+
+            max_y = max(
+                area.top(),
+                area.bottom() - tray.height() + 1
+            )
+
+            x = max(
+                area.left(),
+                min(target.x(), max_x)
+            )
+
+            y = max(
+                area.top(),
+                min(target.y(), max_y)
+            )
+
+            tray.move(x, y)
             event.accept()
+
     def mouseReleaseEvent(self, event):
         self.offset = None
         event.accept()
+
 
 class Files(QListWidget):
     dropped = Signal()
@@ -46,6 +238,9 @@ class Files(QListWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.motion=Motion(self)
+        self.drop_active = False
+
+        self.setAccessibleName("Recent files")
         self.layout_timer = QTimer(self)
         self.layout_timer.setSingleShot(True)
         self.layout_timer.timeout.connect(self.fit_grid)
@@ -57,29 +252,110 @@ class Files(QListWidget):
         return super().eventFilter(watched, event)
 
     def fit_grid(self):
-        if self.dragging:
+        if self.dragging or getattr(
+            self, "_stack_animating", False
+        ):
             self.layout_timer.start(100)
             return
-        w, h = self.viewport().width(), self.viewport().height()
+
+        from PySide6.QtWidgets import QListView
+
+        w = self.viewport().width()
+        h = self.viewport().height()
+
         if w < 1 or h < 1:
             return
-        # Fixed tile height, bounded width; switch scrolling direction for one row.
-        compact = h < 180
-        if self.isWrapping() == compact:
+
+        compact = self.maximumViewportSize().height() < 152
+
+        horizontal = (
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+            if compact
+            else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+
+        vertical = (
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+            if compact
+            else Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+
+        changed = False
+
+        if self.flow() != QListView.Flow.LeftToRight:
+            self.setFlow(QListView.Flow.LeftToRight)
+            changed = True
+
+        if self.isWrapping() != (not compact):
             self.setWrapping(not compact)
-            self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded if compact else Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff if compact else Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        columns=max(1,w//96)
-        size=QSize(min(110,max(96,w//columns)),90)
-        if size != self.gridSize():
+            changed = True
+
+        if self.horizontalScrollBarPolicy() != horizontal:
+            self.setHorizontalScrollBarPolicy(horizontal)
+            changed = True
+
+        if self.verticalScrollBarPolicy() != vertical:
+            self.setVerticalScrollBarPolicy(vertical)
+            changed = True
+
+        available_width = (
+            self.maximumViewportSize().width()
+        )
+
+        if not compact:
+            available_width -= 4
+
+        available_width = max(1, available_width)
+
+        columns = max(1, available_width // 104)
+        cell_width = max(1, available_width // columns)
+
+        size = QSize(cell_width, 76)
+
+        if self.gridSize() != size:
             self.setGridSize(size)
-        self.doItemsLayout()
+            changed = True
+
+        if changed:
+            self.doItemsLayout()
+            self.viewport().update()
 
     def mousePressEvent(self, event):
+        if getattr(self, "_stack_animating", False):
+            event.accept()
+            return
+        from ui.menus import is_image
+
+        item = self.itemAt(event.position().toPoint())
+        self._pressed_image = None
+
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and item is not None
+        ):
+            path = item.data(Qt.ItemDataRole.UserRole)
+            if is_image(path):
+                self._pressed_image = path
+                self.viewport().update()
+
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and item is not None
+            and item.data(int(Qt.ItemDataRole.UserRole) + 20)
+        ):
+            self.press_pos = None
+            self._stack_pressed = True
+            event.accept()
+            return
+
+        self._stack_pressed = False
         super().mousePressEvent(event)
         self.press_pos = event.position().toPoint() if event.button() == Qt.MouseButton.LeftButton and self.itemAt(event.position().toPoint()) else None
 
     def mouseMoveEvent(self, event):
+        if getattr(self, "_stack_animating", False):
+            event.accept()
+            return
         item=self.itemAt(event.position().toPoint()); self.motion.point(item.data(Qt.ItemDataRole.UserRole) if item else None)
         pos = getattr(self, 'press_pos', None)
         if pos is not None and event.buttons() & Qt.MouseButton.LeftButton:
@@ -91,28 +367,241 @@ class Files(QListWidget):
         super().mouseMoveEvent(event)
 
     def leaveEvent(self,event):
-        self.motion.point(None); super().leaveEvent(event)
+        self._pressed_image = None
+        self.motion.point(None)
+        self.viewport().update()
+        super().leaveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        if getattr(self, "_stack_animating", False):
+            event.accept()
+            return
+        self._pressed_image = None
+        self.viewport().update()
         self.press_pos = None
+
+        if getattr(self, "_stack_pressed", False):
+            self._stack_pressed = False
+            item = self.itemAt(event.position().toPoint())
+
+            if (
+                item is not None
+                and item.data(int(Qt.ItemDataRole.UserRole) + 20)
+            ):
+                from ui.menus import show_stack
+                show_stack(self.window())
+
+            event.accept()
+            return
+
         super().mouseReleaseEvent(event)
 
 
+
+    def visible_selection(self):
+        return [
+            item for item in self.selectedItems()
+            if not item.isHidden()
+            and not item.data(int(Qt.ItemDataRole.UserRole) + 20)
+        ]
+
+    def copy_selected(self):
+        paths = [
+            item.data(Qt.ItemDataRole.UserRole)
+            for item in self.visible_selection()
+        ]
+        urls = [
+            QUrl.fromLocalFile(path)
+            for path in paths if safe_file(path)
+        ]
+        if urls:
+            mime = QMimeData()
+            mime.setUrls(urls)
+            QApplication.clipboard().setMimeData(mime)
+
+    def keyPressEvent(self, event):
+        if getattr(self, "_stack_animating", False):
+            event.accept()
+            return
+        key = event.key()
+        modifiers = event.modifiers()
+
+        if modifiers == Qt.KeyboardModifier.ControlModifier:
+            if key == Qt.Key.Key_A:
+                self.clearSelection()
+                for row in range(self.count()):
+                    item = self.item(row)
+                    if (
+                        not item.isHidden()
+                        and not item.data(
+                            int(Qt.ItemDataRole.UserRole) + 20
+                        )
+                    ):
+                        item.setSelected(True)
+                event.accept()
+                return
+
+            if key == Qt.Key.Key_C:
+                self.copy_selected()
+                event.accept()
+                return
+
+        if key == Qt.Key.Key_Escape:
+            self.clearSelection()
+            event.accept()
+            return
+
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            selected = self.visible_selection()
+            if len(selected) == 1:
+                self.window().open_file(selected[0])
+            event.accept()
+            return
+
+        super().keyPressEvent(event)
+
+    def set_drop_feedback(self, active):
+        if self.drop_active == active:
+            return
+
+        self.drop_active = active
+        self.viewport().update()
+        self.viewport().repaint()
+
+    def dragLeaveEvent(self, event):
+        self.set_drop_feedback(False)
+        super().dragLeaveEvent(event)
+
+    def paintEvent(self, event):
+        if getattr(self, "_stack_transition_paint", False):
+            return
+
+        if not self.drop_active:
+            super().paintEvent(event)
+
+        empty = not any(
+            not self.item(row).isHidden()
+            for row in range(self.count())
+        )
+
+        if not empty and not self.drop_active:
+            return
+
+        painter = QPainter(self.viewport())
+        painter.setRenderHint(
+            QPainter.RenderHint.Antialiasing
+        )
+
+        dark = getattr(self.window(), "dark", True)
+        rect = QRectF(self.viewport().rect())
+
+        if self.drop_active:
+            bg = "#30343a" if dark else "#e2e7ed"
+            fg = "#f1f1f7" if dark else "#292932"
+            muted = "#a5a5ad" if dark else "#62666c"
+            border = "#91a9c7" if dark else "#788da6"
+
+            painter.setBrush(QColor(bg))
+            painter.setPen(QPen(
+                QColor(border),
+                1.5,
+                Qt.PenStyle.DashLine
+            ))
+
+            painter.drawRoundedRect(
+                rect.adjusted(3, 3, -3, -3),
+                6, 6
+            )
+
+            cx = rect.center().x()
+            cy = rect.center().y()
+
+            # Compact file icon.
+            if rect.height() >= 65:
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(QColor(fg), 1.5))
+
+                painter.drawRoundedRect(
+                    QRectF(cx-8, cy-30, 16, 20),
+                    2, 2
+                )
+
+                painter.drawLine(
+                    QPointF(cx, cy-25),
+                    QPointF(cx, cy-15)
+                )
+                painter.drawLine(
+                    QPointF(cx-4, cy-19),
+                    QPointF(cx, cy-15)
+                )
+                painter.drawLine(
+                    QPointF(cx+4, cy-19),
+                    QPointF(cx, cy-15)
+                )
+
+            font = painter.font()
+            font.setPixelSize(13)
+            font.setBold(True)
+            painter.setFont(font)
+            painter.setPen(QColor(fg))
+
+            painter.drawText(
+                QRectF(0, cy-7, rect.width(), 22),
+                Qt.AlignmentFlag.AlignCenter,
+                "Drop files here"
+            )
+
+            if rect.height() >= 65:
+                font.setPixelSize(11)
+                font.setBold(False)
+                painter.setFont(font)
+                painter.setPen(QColor(muted))
+
+                painter.drawText(
+                    QRectF(0, cy+15, rect.width(), 16),
+                    Qt.AlignmentFlag.AlignCenter,
+                    "Add to QuickTray"
+                )
+
+        elif empty:
+            painter.setPen(QColor(
+                "#a5a5ad" if dark else "#686878"
+            ))
+
+            painter.drawText(
+                rect.adjusted(8, 4, -8, -4),
+                Qt.AlignmentFlag.AlignCenter,
+                "No files to display\nDrop files here or browse"
+            )
+
+        painter.end()
+
     def dragEnterEvent(self, event):
-        if event.source() is not self and event.mimeData().hasUrls():
+        accepted = event.source() is not self and any(
+            url.isLocalFile()
+            for url in event.mimeData().urls()
+        )
+        self.set_drop_feedback(accepted)
+        if accepted:
             event.setDropAction(Qt.DropAction.CopyAction)
             event.accept()
         else:
             event.ignore()
 
     def dragMoveEvent(self, event):
-        if event.source() is not self and event.mimeData().hasUrls():
+        accepted = event.source() is not self and any(
+            url.isLocalFile()
+            for url in event.mimeData().urls()
+        )
+        self.set_drop_feedback(accepted)
+        if accepted:
             event.setDropAction(Qt.DropAction.CopyAction)
             event.accept()
         else:
             event.ignore()
 
     def dropEvent(self, event):
+        self.set_drop_feedback(False)
         if event.source() is self:
             event.ignore()
             return
@@ -133,7 +622,10 @@ class Files(QListWidget):
 
     def startDrag(self, actions):
         if self.dragging: return
-        paths=[QUrl.fromLocalFile(i.data(Qt.ItemDataRole.UserRole)) for i in self.selectedItems() if safe_file(i.data(Qt.ItemDataRole.UserRole))]
+        self._pressed_image = None
+        self.motion.point(None)
+        self.viewport().update()
+        paths=[QUrl.fromLocalFile(i.data(Qt.ItemDataRole.UserRole)) for i in self.visible_selection() if safe_file(i.data(Qt.ItemDataRole.UserRole))]
         if paths:
             mime=QMimeData(); mime.setUrls(paths)
             drag=QDrag(self); drag.setMimeData(mime)

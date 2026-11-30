@@ -36,10 +36,13 @@ class ScanWorker(QObject):
                         img=reader.read()
                         if not img.isNull(): images[path]=img
             except OSError: pass
-        return recent,images
+        return recent,images,tuple(found)
     @Slot(object)
     def run(self, request):
         folders,favourites,previous=request
         try: result=self.scan(folders,favourites,previous)
-        except Exception: result=None
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            result = None
         self.finished.emit((folders,favourites,result))

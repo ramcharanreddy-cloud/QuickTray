@@ -19,6 +19,28 @@ def toolbar_icon(name, color, angle=0):
     def line(x,y,a,b): p.drawLine(QPointF(x,y),QPointF(a,b))
     if name=='add':
         p.drawRoundedRect(QRectF(3,7,18,13),2,2); line(4,7,4,4); line(4,4,10,4); line(10,4,13,7); line(12,10,12,17); line(8.5,13.5,15.5,13.5)
+    elif name=='folders':
+        p.drawRoundedRect(QRectF(3,7,18,13),2,2)
+        line(4,7,4,4)
+        line(4,4,10,4)
+        line(10,4,13,7)
+        line(8,13,11,16)
+        line(11,16,17,10)
+    elif name=='stack':
+        line(3,8,12,3)
+        line(12,3,21,8)
+        line(21,8,12,13)
+        line(12,13,3,8)
+        line(3,12,12,17)
+        line(12,17,21,12)
+        line(3,16,12,21)
+        line(12,21,21,16)
+    elif name=='unstack':
+        for x in (3,13):
+            for y in (3,13):
+                p.drawRoundedRect(
+                    QRectF(x,y,8,8),1.5,1.5
+                )
     elif name=='refresh':
         p.drawArc(QRectF(4,4,16,16),35*16,290*16); line(20,4,20,10); line(20,10,14,10)
     elif name=='pin':

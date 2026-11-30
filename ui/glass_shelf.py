@@ -1,16 +1,463 @@
-from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QLabel, QSizeGrip, QFrame
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QLabel, QFrame
 from PySide6.QtCore import Qt
 from ui.file_grid import DragHandle
 from ui.effects import metallic_logo
 
+def minimum_tray_height(width):
+    return 150 if width >= 332 else 180
+
+
 def build(tray, layout):
-    row=QHBoxLayout(); row.setSpacing(8)
-    row.addWidget(tray.files,1)
-    divider=QFrame(); divider.setObjectName('separator'); divider.setFixedWidth(1); row.addWidget(divider)
-    controls=QVBoxLayout(); controls.setSpacing(2); controls.addStretch()
-    mark=QLabel(); mark.setPixmap(metallic_logo()); mark.setToolTip("QuickTray"); controls.addWidget(mark,0,Qt.AlignmentFlag.AlignHCenter)
-    for name in ('add','refresh','settings'): controls.addWidget(tray.buttons[name])
-    controls.addStretch(); row.addLayout(controls); layout.addLayout(row,1)
-    footer=QHBoxLayout(); footer.addStretch()
-    handle=DragHandle(''); handle.setObjectName('handle'); handle.setFixedSize(34,5); handle.setCursor(Qt.CursorShape.SizeAllCursor); handle.setToolTip('Drag to move QuickTray'); footer.addWidget(handle)
-    footer.addStretch(); footer.addWidget(QSizeGrip(tray)); layout.addLayout(footer)
+    from PySide6.QtWidgets import (
+        QWidget, QGridLayout, QSizePolicy,
+        QApplication, QPushButton
+    )
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QIcon
+
+    class LogoControl(QPushButton):
+        def __init__(self):
+            super().__init__()
+            self.setIcon(QIcon(metallic_logo()))
+            self.setIconSize(self.sizeHint())
+            self.setFixedSize(24, 24)
+
+            from PySide6.QtCore import QSize
+            self.setIconSize(QSize(22, 22))
+
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.setToolTip(
+                "Click to collapse | Drag to move QuickTray"
+            )
+            self.setAccessibleName("Collapse QuickTray")
+
+            self.press_point = None
+            self.moving = False
+            self.clicked.connect(
+                lambda: QTimer.singleShot(
+                    0, tray.toggle_collapse
+                )
+            )
+
+        def mousePressEvent(self, event):
+            if event.button() == Qt.MouseButton.LeftButton:
+                self.press_point = (
+                    event.globalPosition().toPoint()
+                )
+                self.tray_origin = tray.pos()
+                self.moving = False
+
+            super().mousePressEvent(event)
+
+        def mouseMoveEvent(self, event):
+            if (
+                self.press_point is not None
+                and event.buttons() & Qt.MouseButton.LeftButton
+            ):
+                cursor = event.globalPosition().toPoint()
+                delta = cursor - self.press_point
+
+                if (
+                    delta.manhattanLength()
+                    >= QApplication.startDragDistance()
+                ):
+                    self.moving = True
+
+                if self.moving:
+                    self.setDown(False)
+                    tray.constrain_position(
+                        self.tray_origin + delta, cursor
+                    )
+                    event.accept()
+                    return
+
+            super().mouseMoveEvent(event)
+
+        def mouseReleaseEvent(self, event):
+            self.press_point = None
+
+            if self.moving:
+                self.moving = False
+                self.setDown(False)
+                event.accept()
+                return
+
+            super().mouseReleaseEvent(event)
+
+
+    class AdaptiveToolbar(QWidget):
+        def __init__(self):
+            super().__init__()
+
+            self.grid = QGridLayout(self)
+            self.grid.setContentsMargins(0, 0, 0, 0)
+            self.grid.setSpacing(2)
+
+            self.setSizePolicy(
+                QSizePolicy.Policy.Ignored,
+                QSizePolicy.Policy.Fixed
+            )
+
+            self.mark = LogoControl()
+            tray.logo_control = self.mark
+
+            self.controls = [
+                tray.buttons[name]
+                for name in (
+                    "add", "folders", "stack",
+                    "refresh", "settings"
+                )
+            ]
+
+            self.mode = None
+            self.reflow()
+
+        def resizeEvent(self, event):
+            super().resizeEvent(event)
+            self.reflow()
+
+        def reflow(self):
+            width = self.width()
+
+            mode = (
+                0 if width >= 320
+                else 1 if width >= 160
+                else 2
+            )
+
+            if mode == self.mode:
+                return
+
+            self.mode = mode
+
+            while self.grid.count():
+                self.grid.takeAt(0)
+
+            for col in range(10):
+                self.grid.setColumnStretch(col, 0)
+
+            narrow = mode == 2
+
+            tray.nav_buttons[0].setFixedSize(
+                39 if narrow else 48, 26
+            )
+            tray.nav_buttons[1].setFixedSize(
+                61 if narrow else 76, 26
+            )
+
+            for button in self.controls:
+                button.setFixedSize(
+                    24 if narrow else 28, 28
+                )
+
+            if mode == 0:
+                self.grid.addWidget(self.mark, 0, 0)
+                self.grid.addWidget(tray.nav, 0, 1)
+                self.grid.setColumnStretch(2, 1)
+
+                for i, button in enumerate(self.controls):
+                    self.grid.addWidget(button, 0, i + 3)
+
+                self.setFixedHeight(28)
+
+            else:
+                self.grid.addWidget(self.mark, 0, 0)
+
+                self.grid.addWidget(
+                    tray.nav, 0, 1, 1, 4,
+                    Qt.AlignmentFlag.AlignCenter
+                )
+
+                for i, button in enumerate(self.controls):
+                    self.grid.addWidget(
+                        button, 1, i,
+                        Qt.AlignmentFlag.AlignCenter
+                    )
+
+                for col in range(5):
+                    self.grid.setColumnStretch(col, 1)
+
+                self.setFixedHeight(58)
+
+            self.grid.invalidate()
+            self.updateGeometry()
+
+
+    layout.setContentsMargins(5, 6, 5, 5)
+    layout.setSpacing(3)
+
+    toolbar = AdaptiveToolbar()
+    tray.adaptive_toolbar = toolbar
+
+    layout.addWidget(toolbar)
+    layout.addWidget(tray.content_stack, 1)
+
+    footer = QHBoxLayout()
+    footer.setSpacing(2)
+    footer.addStretch()
+
+    handle = DragHandle("")
+    handle.setObjectName("handle")
+    handle.setFixedSize(34, 5)
+    handle.setCursor(Qt.CursorShape.SizeAllCursor)
+    handle.setToolTip("Drag to move QuickTray")
+
+    footer.addWidget(handle)
+    footer.addStretch()
+    footer.addWidget(TrayResizeHandle(tray))
+
+    layout.addLayout(footer)
+
+
+
+
+from PySide6.QtWidgets import QPushButton
+from PySide6.QtCore import QRectF
+from PySide6.QtGui import QPainter, QColor, QPen
+from ui.icons import logo
+
+
+class OrbButton(QPushButton):
+    def __init__(self, tray):
+        super().__init__()
+        self.tray = tray
+        self.setFixedSize(54, 54)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Expand QuickTray")
+        self.setAccessibleName("Expand QuickTray")
+        self.setStyleSheet("background:transparent;border:0;")
+        self.pixmap = logo().pixmap(32, 32)
+
+        from PySide6.QtCore import (
+            QVariantAnimation, QEasingCurve
+        )
+
+        self.visual_scale = 1.0
+        self.scale_animation = QVariantAnimation(self)
+        self.scale_animation.setEasingCurve(
+            QEasingCurve.Type.OutCubic
+        )
+        self.scale_animation.valueChanged.connect(
+            self.update_scale
+        )
+
+    def update_scale(self, value):
+        self.visual_scale = float(value)
+        self.update()
+
+    def animate_scale(self, target, duration=150):
+        self.scale_animation.stop()
+        self.scale_animation.setStartValue(
+            self.visual_scale
+        )
+        self.scale_animation.setEndValue(target)
+        self.scale_animation.setDuration(duration)
+        self.scale_animation.start()
+
+    def enterEvent(self, event):
+        if not getattr(self, "_orb_dragging", False):
+            self.animate_scale(1.06)
+
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.animate_scale(1.0)
+        super().leaveEvent(event)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._orb_press = event.globalPosition().toPoint()
+            self._orb_origin = self.tray.pos()
+            self._orb_dragging = False
+            self.animate_scale(0.94, 100)
+
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        from PySide6.QtWidgets import QApplication
+
+        if (
+            event.buttons() & Qt.MouseButton.LeftButton
+            and hasattr(self, "_orb_press")
+        ):
+            cursor = event.globalPosition().toPoint()
+            delta = cursor - self._orb_press
+
+            if delta.manhattanLength() >= QApplication.startDragDistance():
+                self._orb_dragging = True
+
+            if self._orb_dragging:
+                self.scale_animation.stop()
+                self.visual_scale = 1.0
+                self.update()
+                self.setDown(False)
+                self.tray.constrain_position(
+                    self._orb_origin + delta,
+                    cursor
+                )
+                event.accept()
+                return
+
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        self.animate_scale(
+            1.06 if self.underMouse() else 1.0
+        )
+
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and getattr(self, "_orb_dragging", False)
+        ):
+            self._orb_dragging = False
+            self.setDown(False)
+            event.accept()
+            return
+
+        super().mouseReleaseEvent(event)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        dark = self.tray.dark
+        bg = QColor("#232427" if dark else "#f8f8f9")
+        bg.setAlpha(204)
+
+        border = QColor("#505156" if dark else "#c7c9cf")
+
+        p.setBrush(bg)
+        p.setPen(QPen(border, 1))
+        p.drawEllipse(QRectF(1, 1, 52, 52))
+
+        size = 32 * self.visual_scale
+        offset = (54 - size) / 2
+
+        p.setRenderHint(
+            QPainter.RenderHint.SmoothPixmapTransform
+        )
+
+        p.drawPixmap(
+            QRectF(offset, offset, size, size),
+            self.pixmap,
+            QRectF(self.pixmap.rect())
+        )
+
+        count = getattr(self.tray, "unread_count", 0)
+
+        if count > 0:
+            from PySide6.QtGui import QFont
+
+            label = "99+" if count > 99 else str(count)
+
+            width = 19 if count < 10 else (
+                24 if count < 100 else 29
+            )
+
+            badge = QRectF(
+                53 - width, 1, width, 19
+            )
+
+            p.setBrush(QColor("#dc353f"))
+            p.setPen(QPen(
+                QColor("#232427" if dark else "#f8f8f9"),
+                1.5
+            ))
+
+            p.drawRoundedRect(badge, 9.5, 9.5)
+
+            font = QFont("Segoe UI")
+            font.setPixelSize(10)
+            font.setBold(True)
+
+            p.setFont(font)
+            p.setPen(QColor("#ffffff"))
+
+            p.drawText(
+                badge,
+                Qt.AlignmentFlag.AlignCenter,
+                label
+            )
+
+        p.end()
+
+
+
+
+class TrayResizeHandle(QLabel):
+    def __init__(self, tray):
+        super().__init__()
+        self.tray = tray
+        self.setFixedSize(18, 18)
+        self.setCursor(Qt.CursorShape.SizeFDiagCursor)
+        self.setToolTip("Drag to resize QuickTray")
+        self.origin = None
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        color = QColor(
+            "#b6b7be" if self.tray.dark else "#686970"
+        )
+        p.setPen(QPen(color, 1.7))
+
+        for offset in (4, 8, 12):
+            p.drawLine(17-offset, 17, 17, 17-offset)
+
+        p.end()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.origin = event.globalPosition().toPoint()
+            self.original_size = self.tray.size()
+            event.accept()
+
+    def mouseMoveEvent(self, event):
+        if self.origin is None or self.tray.collapsed:
+            return
+
+        if not event.buttons() & Qt.MouseButton.LeftButton:
+            return
+
+        delta = event.globalPosition().toPoint() - self.origin
+        screen = self.tray.screen()
+        area = screen.availableGeometry()
+
+        max_w = max(
+            self.tray.minimumWidth(),
+            area.right() - self.tray.x() + 1
+        )
+
+        max_h = max(
+            self.tray.minimumHeight(),
+            area.bottom() - self.tray.y() + 1
+        )
+
+        width = max(
+            self.tray.minimumWidth(),
+            min(max_w, self.original_size.width() + delta.x())
+        )
+
+        required_height = minimum_tray_height(width)
+
+        height = min(
+            max_h,
+            max(
+                required_height,
+                self.original_size.height() + delta.y()
+            )
+        )
+
+        if height < required_height:
+            event.accept()
+            return
+
+        self.tray.resize(width, height)
+        self.tray.files.layout_timer.start(0)
+        event.accept()
+
+    def mouseReleaseEvent(self, event):
+        self.origin = None
+        self.tray.files.layout_timer.start(0)
+        event.accept()
+

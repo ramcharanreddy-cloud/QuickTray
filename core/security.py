@@ -22,7 +22,7 @@ def local_path(path):
 def safe_file(path):
     try:
         p = Path(path)
-        return (p.suffix.lower() in ALLOWED and not p.name.startswith(('.', '~'))
+        return (not p.name.startswith(('.', '~'))
                 and local_path(p) and stat.S_ISREG(p.lstat().st_mode)
                 and not (getattr(p.lstat(), 'st_file_attributes', 0) & 6))
     except (OSError, ValueError):
@@ -54,3 +54,26 @@ def default_folders():
             if out.value: free(out)
         folders.append(Path.home() / fallback)
     return list(dict.fromkeys(folders))
+
+
+# File access and file opening are separate permissions.
+OPENABLE = {
+    ".txt", ".pdf", ".rtf", ".md",
+    ".doc", ".docx", ".odt",
+    ".xls", ".xlsx", ".ods", ".csv",
+    ".ppt", ".pptx", ".odp",
+    ".png", ".jpg", ".jpeg", ".bmp",
+    ".webp", ".gif", ".tiff", ".tif",
+    ".ico", ".heic",
+    ".mp4", ".mkv", ".avi", ".mov", ".webm",
+    ".mp3", ".wav", ".flac", ".aac", ".ogg",
+    ".zip", ".rar", ".7z", ".tar", ".gz",
+    ".json", ".log"
+}
+
+
+def safe_open(path):
+    return (
+        safe_file(path)
+        and Path(path).suffix.lower() in OPENABLE
+    )
