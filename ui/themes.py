@@ -1,12 +1,25 @@
 from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QPalette
 from ui.icons import toolbar_icon
+from ui.design import palette, Material
 
 class ThemeMixin:
     def apply_theme(self):
         dark=self.theme=='dark' or (self.theme=='system' and QApplication.palette().color(QPalette.ColorRole.Window).lightness()<128)
         self.dark=dark
-        bg,fg,muted,border,card,hover,selected,menu = ('rgba(35,36,39,204)','#f5f5fa','#a5a5ad','#505156','transparent','#37383c','#48494d','#292a2e') if dark else ('rgba(248,248,249,204)','#22222b','#686878','#c7c9cf','transparent','#e5e7eb','#d4dce8','#ffffff')
+        colors = palette(dark)
+        rgb = tuple(
+            int(colors.surface[i:i+2], 16)
+            for i in (1, 3, 5)
+        )
+        bg = f"rgba({rgb[0]},{rgb[1]},{rgb[2]},{Material.SURFACE_ALPHA})"
+        fg = colors.foreground
+        muted = colors.muted
+        border = colors.border
+        card = colors.card
+        hover = colors.hover
+        selected = colors.selected
+        menu = colors.menu
         self.setStyleSheet(f"""
             QWidget#panel {{background:{bg}; border:1px solid {border}; border-radius:12px;}}
             QWidget#pill {{background:transparent; border:0; border-radius:17px;}}
@@ -65,7 +78,7 @@ class ThemeMixin:
                 padding:2px 5px;
                 border-radius:4px;
             }}
-            QPushButton#exitButton:hover {{background:#d85c65; color:white;}}
+            QPushButton#exitButton:hover {{background:{Material.EXIT_HOVER}; color:white;}}
             QListWidget {{background:transparent; border:0; outline:0; color:{fg}; font-family:'Segoe UI'; font-size:12px;}}
             QListWidget::item {{background:{card}; border:1px solid transparent; border-radius:6px; padding:4px;}}
             QListWidget::item:hover {{background:{hover}; border:1px solid #66676b;}}
