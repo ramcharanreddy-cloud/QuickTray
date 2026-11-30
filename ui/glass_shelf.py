@@ -136,9 +136,26 @@ def build(tray, layout):
         def reflow(self):
             width = self.width()
 
+            gap = self.grid.spacing()
+            nav_width = 48 + 76 + 2
+
+            standard_width = (
+                self.mark.width()
+                + nav_width
+                + len(self.controls) * 30
+                + self.separator.width()
+                + gap * 7
+            )
+
+            compact_width = (
+                self.mark.width()
+                + nav_width
+                + gap * 3
+            )
+
             mode = (
-                0 if width >= 320
-                else 1 if width >= 180
+                0 if width >= standard_width
+                else 1 if width >= compact_width
                 else 2
             )
 
@@ -218,7 +235,7 @@ def build(tray, layout):
                 self.grid.addWidget(self.mark, 0, 0)
 
                 self.grid.addWidget(
-                    tray.nav, 0, 1, 1, 4,
+                    tray.nav, 0, 1, 1, 3,
                     Qt.AlignmentFlag.AlignCenter
                 )
 
@@ -228,10 +245,10 @@ def build(tray, layout):
                         Qt.AlignmentFlag.AlignCenter
                     )
 
-                for col in range(5):
+                for col in range(4):
                     self.grid.setColumnStretch(col, 1)
 
-                self.setFixedHeight(72)
+                self.setFixedHeight(64)
 
             self.grid.invalidate()
             self.updateGeometry()

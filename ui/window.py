@@ -244,6 +244,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.nav_buttons.append(button)
             row.addWidget(button)
 
+        self.nav.bind_buttons()
+
         from ui.tray_surface import FluidContentStack
         self.content_stack = FluidContentStack(self)
         self.content_stack.setMinimumSize(0, 0)

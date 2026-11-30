@@ -39,6 +39,68 @@ class FluidNavigation(QWidget):
         self.motion = MotionChannel(self, 0.0)
         self.motion.changed.connect(self.repaint_indicator)
 
+        self.feedback = [
+            MotionChannel(self, 0.0),
+            MotionChannel(self, 0.0),
+        ]
+
+        for channel in self.feedback:
+            channel.changed.connect(self.repaint_indicator)
+
+    def bind_buttons(self):
+        for button in self.tray.nav_buttons:
+            button.installEventFilter(self)
+            button.pressed.connect(
+                lambda b=button: self.sync_feedback(b, 90)
+            )
+            button.released.connect(
+                lambda b=button: self.sync_feedback(b, 140)
+            )
+
+    def sync_feedback(self, button, duration):
+        buttons = self.tray.nav_buttons
+
+        if button not in buttons:
+            return
+
+        channel = self.feedback[buttons.index(button)]
+
+        channel.set_reduced_motion(
+            reduced_motion_enabled()
+        )
+
+        if not button.isEnabled():
+            target = 0.0
+        elif button.isDown():
+            target = 1.0
+        elif button.underMouse():
+            target = 0.45
+        else:
+            target = 0.0
+
+        channel.animate(target, duration)
+
+    def eventFilter(self, watched, event):
+        buttons = getattr(self.tray, "nav_buttons", [])
+
+        if watched in buttons:
+            kind = event.type()
+
+            if kind == QEvent.Type.Enter:
+                self.sync_feedback(watched, 120)
+            elif kind == QEvent.Type.Leave:
+                channel = self.feedback[
+                    buttons.index(watched)
+                ]
+                channel.set_reduced_motion(
+                    reduced_motion_enabled()
+                )
+                channel.animate(0.0, 140)
+            elif kind == QEvent.Type.EnabledChange:
+                self.sync_feedback(watched, 120)
+
+        return super().eventFilter(watched, event)
+
     def repaint_indicator(self, value):
         self.update()
 
@@ -53,6 +115,10 @@ class FluidNavigation(QWidget):
 
     def hideEvent(self, event):
         self.motion.jump(self.motion.target)
+
+        for channel in self.feedback:
+            channel.jump(0.0)
+
         super().hideEvent(event)
 
     def paintEvent(self, event):
@@ -85,68 +151,68 @@ class FluidNavigation(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(colors.selected))
         painter.drawRoundedRect(rect, 7, 7)
-        painter.end()
 
+        for button, channel in zip(
+            buttons, self.feedback
+        ):
+            alpha = int(30 * channel.value)
 
-from PySide6.QtWidgets import QStackedWidget
+            if alpha <= 0:
+                continue
 
+            tone = 255 if dark else 0
 
-class ContentTransitionOverlay(QWidget):
-    def __init__(self, parent):
-        super().__init__(parent)
+            painter.setBrush(
+                QColor(tone, tone, tone, alpha)
+            )
 
-        self.setAttribute(
-            Qt.WidgetAttribute.WA_TransparentForMouseEvents
-        )
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-
-        self.snapshot = None
-        self.progress = 1.0
-
-    def paintEvent(self, event):
-        if self.snapshot is None:
-            return
-
-        painter = QPainter(self)
-        painter.setRenderHint(
-            QPainter.RenderHint.SmoothPixmapTransform
-        )
-
-        painter.setOpacity(1.0 - self.progress)
-        painter.drawPixmap(
-            QRectF(self.rect()),
-            self.snapshot,
-            QRectF(self.snapshot.rect()),
-        )
+            painter.drawRoundedRect(
+                QRectF(button.geometry()).adjusted(
+                    1, 1, -1, -1
+                ),
+                7, 7,
+            )
 
         painter.end()
+
+
+from PySide6.QtWidgets import (
+    QStackedWidget,
+    QGraphicsOpacityEffect,
+)
 
 
 class FluidContentStack(QStackedWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.transition = MotionChannel(self, 1.0)
-        self.overlay = ContentTransitionOverlay(self)
-        self.overlay.hide()
+        self.fade = MotionChannel(self, 1.0)
+        self.fade.changed.connect(self.update_fade)
 
-        self.transition.changed.connect(
-            self.update_transition
-        )
+        self.active_page = None
+        self.active_effect = None
 
     def cancel_transition(self):
-        self.transition.jump(1.0)
-        self.overlay.hide()
-        self.overlay.snapshot = None
+        self.fade.jump(1.0)
+        self.clear_effect()
 
-    def update_transition(self, value):
-        self.overlay.progress = value
+    def clear_effect(self):
+        page = self.active_page
+
+        self.active_page = None
+        self.active_effect = None
+
+        if page is not None:
+            page.setGraphicsEffect(None)
+
+    def update_fade(self, value):
+        if self.active_effect is None:
+            return
 
         if value >= 0.999:
-            self.overlay.hide()
-            self.overlay.snapshot = None
+            self.clear_effect()
         else:
-            self.overlay.update()
+            self.active_effect.setOpacity(value)
 
     def switch_animated(self, index):
         if index == self.currentIndex():
@@ -154,39 +220,41 @@ class FluidContentStack(QStackedWidget):
 
         self.cancel_transition()
 
+        page = self.widget(index)
+
+        if page is None:
+            return
+
         if (
             reduced_motion_enabled()
             or not self.isVisible()
-            or self.currentWidget() is None
+            or page.graphicsEffect() is not None
         ):
             self.setCurrentIndex(index)
             return
 
-        snapshot = self.grab()
+        effect = QGraphicsOpacityEffect(page)
+        effect.setOpacity(0.0)
+
+        page.setGraphicsEffect(effect)
+
+        self.active_page = page
+        self.active_effect = effect
 
         self.setCurrentIndex(index)
 
-        if snapshot.isNull():
-            return
+        self.fade.set_reduced_motion(False)
+        self.fade.jump(0.0)
+        self.fade.animate(1.0, 180)
 
-        self.overlay.snapshot = snapshot
-        self.overlay.progress = 0.0
-        self.overlay.setGeometry(self.rect())
-        self.overlay.raise_()
-        self.overlay.show()
+    def hideEvent(self, event):
+        if hasattr(self, "fade"):
+            self.cancel_transition()
 
-        self.transition.set_reduced_motion(False)
-        self.transition.jump(0.0)
-        self.transition.animate(1.0, 180)
+        super().hideEvent(event)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
 
-        if hasattr(self, "overlay"):
+        if hasattr(self, "fade"):
             self.cancel_transition()
-
-    def hideEvent(self, event):
-        if hasattr(self, "overlay"):
-            self.cancel_transition()
-
-        super().hideEvent(event)
