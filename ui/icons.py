@@ -1,9 +1,11 @@
 import sys
+from functools import lru_cache
 from pathlib import Path
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import QPixmap, QIcon, QPainter, QColor, QPen, QFont, QPainterPath
 
-def logo():
+@lru_cache(maxsize=1)
+def _cached_logo():
     base = Path(getattr(sys, "_MEIPASS",
                         Path(__file__).resolve().parent.parent))
     icon = QIcon(str(base / "QuickTray.ico"))
@@ -11,11 +13,26 @@ def logo():
         icon = QIcon(str(base / "QuickTray.png"))
     return icon
 
+def logo():
+    return QIcon(_cached_logo())
+
+
 def toolbar_icon(name, color, angle=0):
+    if angle:
+        return _render_toolbar_icon(name, color, angle)
+    return QIcon(_cached_toolbar_icon(name, color))
+
+
+@lru_cache(maxsize=128)
+def _cached_toolbar_icon(name, color):
+    return _render_toolbar_icon(name, color)
+
+
+def _render_toolbar_icon(name, color, angle=0):
     pix=QPixmap(64,64); pix.fill(Qt.GlobalColor.transparent)
     p=QPainter(pix); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.scale(64/24,64/24)
     p.translate(12,12); p.rotate(angle); p.translate(-12,-12)
-    pen=QPen(QColor(color),1.7); pen.setCapStyle(Qt.PenCapStyle.RoundCap); pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin); p.setPen(pen)
+    pen=QPen(QColor(color),1.8); pen.setCapStyle(Qt.PenCapStyle.RoundCap); pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin); p.setPen(pen)
     def line(x,y,a,b): p.drawLine(QPointF(x,y),QPointF(a,b))
     if name=='add':
         p.drawRoundedRect(QRectF(3,7,18,13),2,2); line(4,7,4,4); line(4,4,10,4); line(10,4,13,7); line(12,10,12,17); line(8.5,13.5,15.5,13.5)
@@ -53,7 +70,104 @@ def toolbar_icon(name, color, angle=0):
         p.drawEllipse(QRectF(9,9,6,6)); p.drawEllipse(QRectF(5,5,14,14))
         for i in range(8):
             a=i*math.pi/4; line(12+7*math.cos(a),12+7*math.sin(a),12+10*math.cos(a),12+10*math.sin(a))
-    else: line(6,6,18,18); line(18,6,6,18)
+    elif name == "general":
+        line(3,7,21,7)
+        line(3,17,21,17)
+        line(8,4,8,10)
+        line(16,14,16,20)
+
+    elif name == "appearance":
+        p.drawEllipse(QRectF(7,7,10,10))
+        for coords in (
+            (12,2,12,4), (12,20,12,22),
+            (2,12,4,12), (20,12,22,12),
+            (5,5,7,7), (17,17,19,19),
+            (5,19,7,17), (17,7,19,5)
+        ):
+            line(*coords)
+
+    elif name == "position":
+        line(12,3,12,21)
+        line(3,12,21,12)
+        for coords in (
+            (9,6,12,3), (12,3,15,6),
+            (9,18,12,21), (12,21,15,18),
+            (6,9,3,12), (3,12,6,15),
+            (18,9,21,12), (21,12,18,15)
+        ):
+            line(*coords)
+
+    elif name in ("maintenance", "remove"):
+        line(3,6,21,6)
+        line(9,3,15,3)
+        line(9,3,9,6)
+        line(15,3,15,6)
+        path = QPainterPath(QPointF(5,6))
+        path.lineTo(7,19)
+        path.quadTo(7,21,9,21)
+        path.lineTo(15,21)
+        path.quadTo(17,21,17,19)
+        path.lineTo(19,6)
+        p.drawPath(path)
+        line(10,10,10,17)
+        line(14,10,14,17)
+
+    elif name == "about":
+        p.drawEllipse(QRectF(3,3,18,18))
+        line(12,11,12,17)
+        line(12,7,12,8)
+
+    elif name == "licence":
+        p.drawRoundedRect(QRectF(5,3,14,18),2,2)
+        line(8,7,16,7)
+        line(8,11,16,11)
+        line(8,15,13,15)
+
+    elif name == "hide":
+        path = QPainterPath(QPointF(3,12))
+        path.quadTo(12,1,21,12)
+        path.quadTo(12,23,3,12)
+        p.drawPath(path)
+        p.drawEllipse(QRectF(9,9,6,6))
+        line(3,3,21,21)
+
+    elif name == "exit":
+        path = QPainterPath(QPointF(10,3))
+        path.lineTo(5,3)
+        path.quadTo(3,3,3,5)
+        path.lineTo(3,19)
+        path.quadTo(3,21,5,21)
+        path.lineTo(10,21)
+        p.drawPath(path)
+        line(9,12,21,12)
+        line(16,7,21,12)
+        line(21,12,16,17)
+
+    elif name == "search":
+        p.drawEllipse(QRectF(3,3,14,14))
+        line(15,15,21,21)
+
+    elif name == "pause":
+        p.drawRoundedRect(QRectF(7,4,3,16),1,1)
+        p.drawRoundedRect(QRectF(14,4,3,16),1,1)
+
+    elif name == "resume":
+        path = QPainterPath(QPointF(8,4))
+        path.lineTo(20,12)
+        path.lineTo(8,20)
+        path.closeSubpath()
+        p.drawPath(path)
+
+    elif name == "collapse":
+        line(5,12,19,12)
+
+    elif name == "copied":
+        line(4,12,9,17)
+        line(9,17,20,6)
+
+    else:
+        line(6,6,18,18)
+        line(18,6,6,18)
     p.end(); return QIcon(pix)
 
 

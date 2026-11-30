@@ -149,6 +149,14 @@ class SettingsMixin:
                 p.end()
 
         def make_icon(name, color):
+            from ui.icons import toolbar_icon
+
+            if name in (
+                "general", "appearance", "position",
+                "maintenance", "about", "licence", "hide"
+            ):
+                return toolbar_icon(name, color)
+
             pix = QPixmap(48, 48)
             pix.fill(Qt.GlobalColor.transparent)
 

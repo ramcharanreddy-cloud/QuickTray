@@ -838,50 +838,14 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         """)
 
         def make_icon(kind):
-            pix = QPixmap(24, 24)
-            pix.fill(Qt.GlobalColor.transparent)
+            from ui.icons import toolbar_icon
 
-            painter = QPainter(pix)
-            painter.setRenderHint(
-                QPainter.RenderHint.Antialiasing
-            )
+            name = {
+                "settings": "gear",
+                "hide": "hide",
+            }.get(kind, kind)
 
-            pen = QPen(QColor(icon_color))
-            pen.setWidthF(1.7)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-            painter.setPen(pen)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-
-            def line(x1, y1, x2, y2):
-                painter.drawLine(
-                    QPointF(x1, y1),
-                    QPointF(x2, y2)
-                )
-
-            if kind == "settings":
-                painter.drawEllipse(6, 6, 12, 12)
-                painter.drawEllipse(10, 10, 4, 4)
-
-                for coords in [
-                    (12, 3, 12, 6),
-                    (12, 18, 12, 21),
-                    (3, 12, 6, 12),
-                    (18, 12, 21, 12),
-                    (5, 5, 8, 8),
-                    (16, 16, 19, 19),
-                    (5, 19, 8, 16),
-                    (16, 8, 19, 5)
-                ]:
-                    line(*coords)
-
-            else:
-                painter.drawEllipse(3, 7, 18, 10)
-                painter.drawEllipse(9, 9, 6, 6)
-                line(3, 3, 21, 21)
-
-            painter.end()
-            return QIcon(pix)
+            return toolbar_icon(name, icon_color)
 
         settings = menu.addAction(
             make_icon("settings"), "Settings"
