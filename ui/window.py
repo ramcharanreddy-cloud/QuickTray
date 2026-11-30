@@ -973,9 +973,13 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
     def animation_done(self):
         if self.hiding: self.hide(); self.setWindowOpacity(1)
     def hide_animated(self):
+        from ui.effects import cancel_orb_transition
+        cancel_orb_transition(self)
         if not self.isVisible(): return
         self.animation.stop(); self.hiding=True; self.animation.setStartValue(self.windowOpacity()); self.animation.setEndValue(0.0); self.animation.start(); self.save()
     def show_animated(self):
+        from ui.effects import cancel_orb_transition
+        cancel_orb_transition(self)
         self.animation.stop(); self.hiding=False; self.refresh(); self.setWindowOpacity(0.0); self.show(); self.raise_(); self.activateWindow(); self.animation.setStartValue(0.0); self.animation.setEndValue(1.0); self.animation.start()
 
 
@@ -1021,12 +1025,26 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         ):
             cursor = e.globalPosition().toPoint()
 
-            self.constrain_position(
+            from ui.motion import drag_motion
+
+            drag_motion(self).track(
                 cursor - self.offset,
                 cursor
             )
 
     def mouseReleaseEvent(self, e):
+        if (
+            e.button() == Qt.MouseButton.LeftButton
+            and self.offset is not None
+        ):
+            from ui.motion import drag_motion
+
+            motion = drag_motion(self)
+
+            if motion.active:
+                cursor = e.globalPosition().toPoint()
+                motion.finish(cursor - self.offset, cursor)
+
         self.offset = None
 
     def pin(self):

@@ -1,6 +1,8 @@
 from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QLinearGradient, QColor, QPainter, QPixmap, QImage
 from ui.icons import logo
+from ui.design import Timing, Easing
+from ui.motion import easing_curve
 
 def glare(p, rect, strength):
     g=QLinearGradient(rect.topLeft(),rect.bottomRight())
@@ -20,6 +22,37 @@ def metallic_logo():
 
 
 
+def cancel_orb_transition(tray):
+    if not getattr(tray, "tray_transition", False):
+        return False
+
+    animation = getattr(
+        tray, "_orb_transition_animation", None
+    )
+
+    overlay = getattr(
+        tray, "_orb_transition_overlay", None
+    )
+
+    if animation is not None:
+        animation.stop()
+
+    tray.tray_transition = False
+    tray._orb_transition_animation = None
+    tray._orb_transition_overlay = None
+
+    if overlay is not None:
+        overlay.hide()
+        overlay.deleteLater()
+
+    tray.setWindowOpacity(
+        getattr(tray, "_orb_transition_opacity", 1.0)
+    )
+
+    tray.files.layout_timer.start(0)
+    return True
+
+
 def animate_orb_transition(tray, change):
     from PySide6.QtCore import (
         QRect, QRectF, QVariantAnimation, QEasingCurve
@@ -33,10 +66,17 @@ def animate_orb_transition(tray, change):
     ):
         return
 
+    from ui.motion import reduced_motion_enabled
+
+    if reduced_motion_enabled():
+        change()
+        return
+
     collapsing = not tray.collapsed
     before_rect = QRect(tray.geometry())
     before_pix = tray.grab()
     original_opacity = tray.windowOpacity()
+    tray._orb_transition_opacity = original_opacity
 
     tray.tray_transition = True
     overlay = None
@@ -202,9 +242,15 @@ def animate_orb_transition(tray, change):
         animation = QVariantAnimation(overlay)
         animation.setStartValue(0.0)
         animation.setEndValue(1.0)
-        animation.setDuration(240 if collapsing else 280)
+        animation.setDuration(
+            Timing.ORB_COLLAPSE
+            if collapsing else Timing.ORB_EXPAND
+        )
         animation.setEasingCurve(
-            QEasingCurve.Type.OutCubic
+            easing_curve(
+                Easing.CONTRACTION
+                if collapsing else Easing.SPATIAL
+            )
         )
 
         def frame(value):

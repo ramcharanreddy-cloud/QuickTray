@@ -65,7 +65,9 @@ def build(tray, layout):
 
                 if self.moving:
                     self.setDown(False)
-                    tray.constrain_position(
+                    from ui.motion import drag_motion
+
+                    drag_motion(tray).track(
                         self.tray_origin + delta, cursor
                     )
                     event.accept()
@@ -74,6 +76,16 @@ def build(tray, layout):
             super().mouseMoveEvent(event)
 
         def mouseReleaseEvent(self, event):
+            if self.moving and self.press_point is not None:
+                from ui.motion import drag_motion
+
+                cursor = event.globalPosition().toPoint()
+                delta = cursor - self.press_point
+
+                drag_motion(tray).finish(
+                    self.tray_origin + delta, cursor
+                )
+
             self.press_point = None
 
             if self.moving:
@@ -287,11 +299,14 @@ class OrbButton(QPushButton):
                 self._orb_dragging = True
 
             if self._orb_dragging:
-                self.scale_animation.stop()
-                self.visual_scale = 1.0
-                self.update()
+                from ui.motion import drag_motion
+
+                if not drag_motion(self.tray).active:
+                    self.animate_scale(1.05, 120)
+
                 self.setDown(False)
-                self.tray.constrain_position(
+
+                drag_motion(self.tray).track(
                     self._orb_origin + delta,
                     cursor
                 )
@@ -309,7 +324,18 @@ class OrbButton(QPushButton):
             event.button() == Qt.MouseButton.LeftButton
             and getattr(self, "_orb_dragging", False)
         ):
+            from ui.motion import drag_motion
+
+            cursor = event.globalPosition().toPoint()
+            delta = cursor - self._orb_press
+
+            drag_motion(self.tray).finish(
+                self._orb_origin + delta,
+                cursor
+            )
+
             self._orb_dragging = False
+            self.animate_scale(1.0, 180)
             self.setDown(False)
             event.accept()
             return
