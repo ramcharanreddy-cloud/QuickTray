@@ -1,4 +1,6 @@
 [Setup]
+Compression=lzma2/ultra64
+SolidCompression=yes
 AppId=QuickTray.PublicEdition
 AppName=QuickTray
 AppVersion=1.1.0
@@ -11,7 +13,7 @@ UninstallDisplayIcon={app}\QuickTray.exe
 CloseApplications=yes
 RestartApplications=no
 [Files]
-Source: "dist\QuickTray.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\QuickTray\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
 Name: "{group}\QuickTray"; Filename: "{app}\QuickTray.exe"
 [Run]
