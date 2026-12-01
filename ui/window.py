@@ -576,6 +576,19 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             return
 
         history = self.clipboard_history
+
+        if not hasattr(self, "_clipboard_preview_cache"):
+            self._clipboard_preview_cache = {}
+
+        cache = self._clipboard_preview_cache
+        active_keys = {
+            entry["key"] for entry in history.entries
+        }
+
+        for stale_key in tuple(cache):
+            if stale_key not in active_keys:
+                del cache[stale_key]
+
         query = self.clipboard_search.text().strip().casefold()
 
         previous_query = getattr(
@@ -608,53 +621,65 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             desired_items = []
 
             for entry in history.entries:
-                if entry["kind"] == "text":
-                    text = entry["data"].decode("utf-8")
+                entry_key = entry["key"]
+                cached = cache.get(entry_key)
 
-                    if query and query not in text.casefold():
-                        continue
+                if cached is None:
+                    if entry["kind"] == "text":
+                        text = entry["data"].decode("utf-8")
 
-                    from ui.clipboard_view import (
-                        classify_clipboard_text,
-                        clipboard_preview,
-                    )
+                        from ui.clipboard_view import (
+                            classify_clipboard_text,
+                            clipboard_preview,
+                        )
 
-                    display_kind = classify_clipboard_text(text)
-                    preview = clipboard_preview(text, display_kind)
+                        display_kind = classify_clipboard_text(text)
+                        preview = clipboard_preview(
+                            text, display_kind
+                        )
 
-                    item = QListWidgetItem(preview)
+                        cached = (
+                            display_kind,
+                            preview,
+                            text.casefold(),
+                            QIcon()
+                        )
 
+                    else:
+                        image = QImage.fromData(
+                            entry["data"], "PNG"
+                        )
 
-                else:
-                    display_kind = "image"
+                        if image.isNull():
+                            continue
 
-                    image = QImage.fromData(
-                        entry["data"], "PNG"
-                    )
+                        label = (
+                            f"Image ({image.width()} x "
+                            f"{image.height()})"
+                        )
 
-                    if image.isNull():
-                        continue
+                        thumb = image.scaled(
+                            160, 120,
+                            Qt.AspectRatioMode.KeepAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation
+                        )
 
-                    label = (
-                        f"Image ({image.width()} x "
-                        f"{image.height()})"
-                    )
+                        cached = (
+                            "image",
+                            label,
+                            label.casefold(),
+                            QIcon(QPixmap.fromImage(thumb))
+                        )
 
-                    if query and query not in label.casefold():
-                        continue
+                    cache[entry_key] = cached
 
-                    item = QListWidgetItem(label)
+                display_kind, preview, searchable, icon = cached
 
-                    thumb = image.scaled(
-                        160, 120,
-                        Qt.AspectRatioMode.KeepAspectRatio,
-                        Qt.TransformationMode.SmoothTransformation
-                    )
+                if query and query not in searchable:
+                    continue
 
-                    item.setIcon(
-                        QIcon(QPixmap.fromImage(thumb))
-                    )
-
+                item = QListWidgetItem(preview)
+                item.setIcon(icon)
 
                 item.setData(
                     Qt.ItemDataRole.UserRole, entry["key"]
