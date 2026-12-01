@@ -256,7 +256,88 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
 
-        self.clipboard_search = QLineEdit()
+        from ui.motion import MotionChannel, reduced_motion_enabled
+        from ui.design import Timing, Geometry
+
+        class ClipboardSearch(QLineEdit):
+            def __init__(field):
+                super().__init__()
+
+                field.focus_motion = MotionChannel(field, 0.0)
+                field.focus_motion.changed.connect(
+                    lambda _: field.update()
+                )
+
+            def sync_focus(field):
+                field.focus_motion.set_reduced_motion(
+                    reduced_motion_enabled()
+                )
+
+                field.focus_motion.animate(
+                    1.0 if field.hasFocus() else 0.0,
+                    120
+                )
+
+            def focusInEvent(field, event):
+                super().focusInEvent(event)
+                field.sync_focus()
+
+            def focusOutEvent(field, event):
+                super().focusOutEvent(event)
+                field.sync_focus()
+
+            def showEvent(field, event):
+                super().showEvent(event)
+                field.focus_motion.jump(
+                    1.0 if field.hasFocus() else 0.0
+                )
+
+            def hideEvent(field, event):
+                field.focus_motion.jump(0.0)
+                super().hideEvent(event)
+
+            def paintEvent(field, event):
+                super().paintEvent(event)
+
+                value = field.focus_motion.value
+
+                if value <= 0:
+                    return
+
+                painter = QPainter(field)
+
+                try:
+                    painter.setRenderHint(
+                        QPainter.RenderHint.Antialiasing
+                    )
+
+                    color = QColor(
+                        "#9980f6"
+                        if getattr(self, "dark", True)
+                        else "#7359c7"
+                    )
+
+                    color.setAlphaF(
+                        max(0.0, min(1.0, value))
+                    )
+
+                    painter.setPen(QPen(color, 1.0))
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+
+                    rect = QRectF(field.rect()).adjusted(
+                        0.5, 0.5, -0.5, -0.5
+                    )
+
+                    painter.drawRoundedRect(
+                        rect,
+                        Geometry.CONTROL_RADIUS,
+                        Geometry.CONTROL_RADIUS
+                    )
+
+                finally:
+                    painter.end()
+
+        self.clipboard_search = ClipboardSearch()
         self.clipboard_search.setObjectName("clipboardSearch")
         self.clipboard_search.setPlaceholderText(
             "Search clipboard..."
@@ -265,100 +346,46 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             "Search clipboard history"
         )
         self.clipboard_search.setClearButtonEnabled(True)
-        self.clipboard_search.setFixedHeight(24)
-        from PySide6.QtCore import QPointF
-        from PySide6.QtGui import QPainter, QPen, QColor
+        self.clipboard_search.setFixedHeight(Geometry.ACTION_SIZE)
+        self.clipboard_search.setMinimumWidth(0)
+        from ui.motion_button import MotionButton
+        from ui.design import Geometry, palette
 
-        class ClipboardButton(QPushButton):
-            def __init__(button, kind):
-                super().__init__()
-                button.kind = kind
-                button.setFixedSize(26, 24)
-                button.setCursor(
-                    Qt.CursorShape.PointingHandCursor
-                )
-                button.setFocusPolicy(
-                    Qt.FocusPolicy.StrongFocus
-                )
+        self.clipboard_pause = MotionButton(self)
+        self.clipboard_clear = MotionButton(self)
+        self.clipboard_search_button = MotionButton(self)
+        self.clipboard_search_button.setIcon(
+            toolbar_icon(
+                "search",
+                palette(getattr(self, "dark", True)).muted
+            )
+        )
+        self.clipboard_search_button.setToolTip(
+            "Search clipboard"
+        )
+        self.clipboard_search_button.setAccessibleName(
+            "Search clipboard"
+        )
 
-            def enterEvent(button, event):
-                super().enterEvent(event)
-                button.update()
+        for button in (
+            self.clipboard_pause,
+            self.clipboard_clear,
+            self.clipboard_search_button
+        ):
+            button.setFixedSize(Geometry.ACTION_SIZE, Geometry.ACTION_SIZE)
+            button.setIconSize(
+                QSize(Geometry.ICON_SIZE, Geometry.ICON_SIZE)
+            )
+            button.setCursor(
+                Qt.CursorShape.PointingHandCursor
+            )
+            button.setFocusPolicy(
+                Qt.FocusPolicy.StrongFocus
+            )
 
-            def leaveEvent(button, event):
-                super().leaveEvent(event)
-                button.update()
-
-            def paintEvent(button, event):
-                p = QPainter(button)
-                p.setRenderHint(
-                    QPainter.RenderHint.Antialiasing
-                )
-
-                dark = self.dark
-                hovered = button.underMouse()
-
-                color = "#b6b7be" if dark else "#60636b"
-
-                if hovered:
-                    p.setPen(Qt.PenStyle.NoPen)
-
-                    if button.kind == "clear":
-                        p.setBrush(QColor(232, 94, 102, 28))
-                        color = "#f08087" if dark else "#b84049"
-                    else:
-                        p.setBrush(QColor(128, 128, 128, 35))
-
-                    p.drawRoundedRect(
-                        button.rect().adjusted(1, 1, -1, -1),
-                        6, 6
-                    )
-
-                if button.isDown():
-                    p.translate(13, 12)
-                    p.scale(0.9, 0.9)
-                    p.translate(-13, -12)
-
-                p.translate(5, 4)
-                p.scale(16 / 24, 16 / 24)
-
-                pen = QPen(QColor(color))
-                pen.setWidthF(1.8)
-                pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-                pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-                p.setPen(pen)
-                p.setBrush(Qt.BrushStyle.NoBrush)
-
-                def line(x1, y1, x2, y2):
-                    p.drawLine(
-                        QPointF(x1, y1),
-                        QPointF(x2, y2)
-                    )
-
-                if button.kind == "pause":
-                    if self.clipboard_history.paused:
-                        line(8, 5, 19, 12)
-                        line(19, 12, 8, 19)
-                        line(8, 19, 8, 5)
-                    else:
-                        line(9, 5, 9, 19)
-                        line(15, 5, 15, 19)
-
-                else:
-                    line(4, 7, 20, 7)
-                    line(9, 7, 9, 4)
-                    line(9, 4, 15, 4)
-                    line(15, 4, 15, 7)
-                    line(6, 7, 7, 20)
-                    line(7, 20, 17, 20)
-                    line(17, 20, 18, 7)
-                    line(10, 11, 10, 16)
-                    line(14, 11, 14, 16)
-
-                p.end()
-
-        self.clipboard_pause = ClipboardButton("pause")
-        self.clipboard_clear = ClipboardButton("clear")
+        self.clipboard_clear.setIcon(
+            toolbar_icon("remove", palette(getattr(self, "dark", True)).muted)
+        )
 
         def sync_capture_button():
             label = (
@@ -368,6 +395,13 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             )
             self.clipboard_pause.setToolTip(label)
             self.clipboard_pause.setAccessibleName(label)
+            self.clipboard_pause.setIcon(
+                toolbar_icon(
+                    "resume" if self.clipboard_history.paused
+                    else "pause",
+                    palette(getattr(self, "dark", True)).muted
+                )
+            )
             self.clipboard_pause.update()
 
         def toggle_capture():
@@ -384,6 +418,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
         self.clipboard_pause.clicked.connect(toggle_capture)
         self.clipboard_clear.clicked.connect(clear_history)
+        self.clear_clipboard_history = clear_history
 
         self.clipboard_clear.setToolTip(
             "Clear clipboard history"
@@ -398,32 +433,40 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
         sync_capture_button()
 
-        clipboard_toolbar = QHBoxLayout()
-        clipboard_toolbar.setContentsMargins(0, 0, 0, 0)
-        clipboard_toolbar.setSpacing(4)
-
-        clipboard_toolbar.addWidget(self.clipboard_search, 1)
-        clipboard_toolbar.addWidget(self.clipboard_pause)
-        clipboard_toolbar.addWidget(self.clipboard_clear)
-
-        layout.addLayout(clipboard_toolbar)
+        self.clipboard_search.hide()
+        self.clipboard_pause.hide()
+        self.clipboard_clear.hide()
+        self.clipboard_search_button.hide()
 
         self.clipboard_status = QLabel()
+        from PySide6.QtWidgets import QSizePolicy
+
+        self.clipboard_status.setMinimumWidth(0)
+        self.clipboard_status.setSizePolicy(
+            QSizePolicy.Policy.Ignored,
+            QSizePolicy.Policy.Fixed
+        )
         self.clipboard_status.setObjectName("muted")
         self.clipboard_status.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
-        layout.addWidget(self.clipboard_status)
+        self.clipboard_status.setParent(page)
+        self.clipboard_status.hide()
 
-        self.clipboard_list = QListWidget()
+        from ui.clipboard_view import ClipboardView
+        self.clipboard_list = ClipboardView(self)
         self.clipboard_list.setObjectName("clipboardList")
         self.clipboard_list.setMinimumSize(0, 0)
-        self.clipboard_list.setIconSize(QSize(40, 40))
+        self.clipboard_list.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding
+        )
+        self.clipboard_list.setToolTip(
+            "Double-click an entry to copy"
+        )
+        self.clipboard_list.setIconSize(QSize(100, 68))
         self.clipboard_list.setTextElideMode(
             Qt.TextElideMode.ElideRight
-        )
-        self.clipboard_list.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
         self.clipboard_list.setVerticalScrollMode(
             QListWidget.ScrollMode.ScrollPerPixel
@@ -471,9 +514,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         toolbar = getattr(self, "adaptive_toolbar", None)
 
         if toolbar is not None:
-            toolbar.separator.setVisible(
-                index == 0 and toolbar.mode == 0
-            )
+            toolbar.set_tab(index)
 
         self.buttons["add"].setEnabled(index == 0)
         self.buttons["folders"].setEnabled(index == 0)
@@ -494,14 +535,34 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         history = self.clipboard_history
         query = self.clipboard_search.text().strip().casefold()
 
+        previous_query = getattr(
+            self, "_previous_clipboard_query", ""
+        )
+        query_changed = query != previous_query
+        self._previous_clipboard_query = query
+
         current = self.clipboard_list.currentItem()
         key = current.data(Qt.ItemDataRole.UserRole) if current else None
         scroll = self.clipboard_list.verticalScrollBar().value()
+        horizontal_scroll = (
+            self.clipboard_list.horizontalScrollBar().value()
+        )
+
+        before_positions = (
+            self.clipboard_list.capture_entry_positions()
+        )
 
         self.clipboard_list.setUpdatesEnabled(False)
 
         try:
-            self.clipboard_list.clear()
+            existing_items = {
+                self.clipboard_list.item(i).data(
+                    Qt.ItemDataRole.UserRole
+                ): self.clipboard_list.item(i)
+                for i in range(self.clipboard_list.count())
+            }
+
+            desired_items = []
 
             for entry in history.entries:
                 if entry["kind"] == "text":
@@ -510,15 +571,20 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
                     if query and query not in text.casefold():
                         continue
 
-                    preview = " ".join(text.split())
+                    from ui.clipboard_view import (
+                        classify_clipboard_text,
+                        clipboard_preview
+                    )
 
-                    if len(preview) > 180:
-                        preview = preview[:177] + "..."
+                    display_kind = classify_clipboard_text(text)
+                    preview = clipboard_preview(text, display_kind)
 
                     item = QListWidgetItem(preview)
-                    item.setSizeHint(QSize(0, 28))
+
 
                 else:
+                    display_kind = "image"
+
                     image = QImage.fromData(
                         entry["data"], "PNG"
                     )
@@ -537,7 +603,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
                     item = QListWidgetItem(label)
 
                     thumb = image.scaled(
-                        40, 40,
+                        160, 120,
                         Qt.AspectRatioMode.KeepAspectRatio,
                         Qt.TransformationMode.SmoothTransformation
                     )
@@ -545,29 +611,110 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
                     item.setIcon(
                         QIcon(QPixmap.fromImage(thumb))
                     )
-                    item.setSizeHint(QSize(0, 44))
+
 
                 item.setData(
                     Qt.ItemDataRole.UserRole, entry["key"]
                 )
 
-                if entry.get("pinned", False):
-                    item.setText("[Pinned] " + item.text())
+                from ui.clipboard_view import (
+                    ROLE_KIND, ROLE_PINNED, ROLE_TIMESTAMP
+                )
 
-                self.clipboard_list.addItem(item)
+                item.setData(ROLE_KIND, display_kind)
+                item.setData(
+                    ROLE_TIMESTAMP,
+                    entry.get("timestamp")
+                )
+                item.setData(
+                    ROLE_PINNED,
+                    entry.get("pinned", False)
+                )
 
-                if entry["key"] == key:
+                desired_items.append(item)
+
+            desired_keys = {
+                item.data(Qt.ItemDataRole.UserRole)
+                for item in desired_items
+            }
+
+            # Remove entries no longer visible.
+            for i in reversed(range(self.clipboard_list.count())):
+                current_item = self.clipboard_list.item(i)
+
+                if current_item.data(
+                    Qt.ItemDataRole.UserRole
+                ) not in desired_keys:
+                    if not query_changed:
+                        self.clipboard_list.capture_removed_entry(
+                            current_item
+                        )
+
+                    self.clipboard_list.takeItem(i)
+
+            # Insert, update or move existing cards.
+            for position, candidate in enumerate(desired_items):
+                entry_key = candidate.data(
+                    Qt.ItemDataRole.UserRole
+                )
+
+                item = existing_items.get(entry_key)
+
+                if item is None:
+                    item = candidate
+                    self.clipboard_list.insertItem(
+                        position, item
+                    )
+
+                else:
+                    item.setText(candidate.text())
+                    item.setIcon(candidate.icon())
+
+                    for role in (
+                        ROLE_KIND,
+                        ROLE_PINNED,
+                        ROLE_TIMESTAMP
+                    ):
+                        item.setData(
+                            role, candidate.data(role)
+                        )
+
+                    current_row = self.clipboard_list.row(item)
+
+                    if current_row != position:
+                        moved = self.clipboard_list.takeItem(
+                            current_row
+                        )
+
+                        self.clipboard_list.insertItem(
+                            position, moved
+                        )
+
+                if entry_key == key:
                     self.clipboard_list.setCurrentItem(item)
 
             total = len(history.entries)
             visible = self.clipboard_list.count()
+
+            if visible:
+                empty_state = None
+            elif query:
+                empty_state = "search"
+            elif history.paused:
+                empty_state = "paused"
+            else:
+                empty_state = "empty"
+
+            self.clipboard_list.set_empty_state(
+                empty_state
+            )
 
             if query and not visible:
                 status = "No matching items"
             elif query:
                 status = f"{visible} of {total} items"
             elif total:
-                status = f"{total} items | Double-click to copy"
+                status = f"{total} items"
             else:
                 status = "No copied items yet"
 
@@ -587,9 +734,50 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.clipboard_list.verticalScrollBar().setValue(
                 scroll
             )
+            self.clipboard_list.horizontalScrollBar().setValue(
+                horizontal_scroll
+            )
 
         finally:
             self.clipboard_list.setUpdatesEnabled(True)
+
+        if query_changed:
+            self.animate_clipboard_results()
+
+        else:
+            self.clipboard_list.finish_entry_updates(
+                before_positions
+            )
+
+    def animate_clipboard_results(self):
+        from PySide6.QtWidgets import QGraphicsOpacityEffect
+        from ui.motion import MotionChannel, reduced_motion_enabled
+
+        viewport = self.clipboard_list.viewport()
+
+        if not hasattr(self, "_clipboard_results_motion"):
+            effect = QGraphicsOpacityEffect(viewport)
+            effect.setOpacity(1.0)
+            viewport.setGraphicsEffect(effect)
+
+            self._clipboard_results_effect = effect
+            self._clipboard_results_motion = MotionChannel(
+                viewport, 1.0
+            )
+
+            self._clipboard_results_motion.changed.connect(
+                effect.setOpacity
+            )
+
+        motion = self._clipboard_results_motion
+        motion.set_reduced_motion(reduced_motion_enabled())
+
+        if reduced_motion_enabled():
+            motion.jump(1.0)
+            return
+
+        motion.jump(0.82)
+        motion.animate(1.0, 140)
 
     def clipboard_entry_menu(self, pos):
         item = self.clipboard_list.itemAt(pos)
@@ -636,6 +824,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
         if action == copy:
             history.restore(entry)
+            self.clipboard_list.show_copied_feedback(key)
             self.clipboard_status.setText(
                 "Copied to clipboard"
             )
@@ -655,9 +844,20 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         for entry in self.clipboard_history.entries:
             if entry["key"] == key:
                 self.clipboard_history.restore(entry)
+                self.clipboard_list.show_copied_feedback(key)
                 self.clipboard_status.setText("Copied to clipboard")
                 break
 
+
+    def preserve_clipboard_controls(self):
+        for widget in (
+            self.clipboard_search,
+            self.clipboard_search_button,
+            self.clipboard_pause,
+            self.clipboard_clear
+        ):
+            widget.hide()
+            widget.setParent(self)
 
     def build_layout(self):
         from ui.tray_surface import SatinPanel
@@ -681,13 +881,14 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
                 QSizePolicy.Policy.Ignored
             )
         if self.panel is not None:
+            self.preserve_clipboard_controls()
             self.nav.setParent(self)
             self.content_stack.setParent(self)
             for button in self.buttons.values(): button.setParent(self)
             self.outer.removeWidget(self.panel); self.panel.hide(); self.panel.deleteLater()
         self.panel=SatinPanel(self); self.outer.addWidget(self.panel)
         layout=QVBoxLayout(self.panel); layout.setContentsMargins(10,8,10,6); layout.setSpacing(4)
-        self.setMinimumSize(140, 140)
+        self.setMinimumSize(224, 140)
         self.setMaximumSize(16777215, 16777215)
         glass_shelf.build(self, layout)
         self.nav.show()
@@ -791,6 +992,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
         self.collapsed = True
 
+        self.preserve_clipboard_controls()
+
         self.nav.setParent(self)
         self.nav.hide()
 
@@ -891,6 +1094,14 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         refresh.setEnabled(
             self.content_stack.currentIndex() == 0
         )
+
+        clear_history_action = None
+
+        if self.content_stack.currentIndex() == 1:
+            clear_history_action = menu.addAction(
+                make_icon("remove"),
+                "Clear clipboard history"
+            )
 
         collapse = menu.addAction(
             make_icon("collapse"), "Collapse tray"
@@ -1009,6 +1220,11 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.hide_animated()
         elif action == refresh:
             self.manual_refresh()
+        elif (
+            clear_history_action is not None
+            and action == clear_history_action
+        ):
+            self.clipboard_clear.click()
         elif action == collapse:
             self.toggle_collapse()
         elif action == exit_action:

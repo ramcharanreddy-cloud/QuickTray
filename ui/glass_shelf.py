@@ -115,12 +115,69 @@ def build(tray, layout):
             self.mark = LogoControl()
             tray.logo_control = self.mark
 
-            self.controls = [
+            self.file_controls = [
                 tray.buttons[name]
                 for name in (
                     "add", "folders", "stack", "settings"
                 )
             ]
+
+            self.clipboard_controls = [
+                tray.clipboard_search_button,
+                tray.clipboard_pause,
+                tray.buttons["settings"]
+            ]
+
+            for widget in (
+                self.mark,
+                tray.nav,
+                *self.file_controls,
+                *self.clipboard_controls[:-1],
+                tray.clipboard_search,
+                tray.clipboard_clear
+            ):
+                widget.hide()
+                widget.setParent(self)
+
+            self.controls = self.file_controls
+            self.search_open = False
+            self.active_tab = tray.content_stack.currentIndex()
+
+            from PySide6.QtGui import QShortcut, QKeySequence
+
+            self.search_escape = QShortcut(
+                QKeySequence("Escape"),
+                self
+            )
+
+            self.search_escape.setContext(
+                Qt.ShortcutContext.WidgetWithChildrenShortcut
+            )
+
+            self.search_escape.activated.connect(
+                self.close_search
+            )
+
+            tray.clipboard_search.setParent(self)
+            tray.clipboard_search.clear()
+            tray.clipboard_search.hide()
+            tray.clipboard_clear.hide()
+
+            if not getattr(
+                tray, "_search_dispatch_connected", False
+            ):
+                def dispatch_search():
+                    if not tray.collapsed:
+                        toolbar = getattr(
+                            tray, "adaptive_toolbar", None
+                        )
+                        if toolbar is not None:
+                            toolbar.toggle_search()
+
+                tray.clipboard_search_button.clicked.connect(
+                    dispatch_search
+                )
+                tray._search_dispatch_connected = True
 
             self.separator = QFrame(self)
             self.separator.setObjectName("toolbarDivider")
@@ -133,8 +190,62 @@ def build(tray, layout):
             super().resizeEvent(event)
             self.reflow()
 
+        def close_search(self):
+            if self.search_open:
+                self.toggle_search()
+
+        def toggle_search(self):
+            self.search_open = not self.search_open
+
+            if not self.search_open:
+                tray.clipboard_search.clear()
+
+            self.mode = None
+            self.reflow()
+
+            if self.search_open:
+                tray.clipboard_search.setFocus()
+
+        def set_tab(self, index):
+            self.active_tab = index
+            self.search_open = False
+            tray.clipboard_search.clear()
+            self.mode = None
+            self.reflow()
+
         def reflow(self):
             width = self.width()
+
+            clipboard = self.active_tab == 1
+
+            self.controls = (
+                self.clipboard_controls
+                if clipboard else self.file_controls
+            )
+
+            search_visible = clipboard and self.search_open
+
+            search_button = tray.clipboard_search_button
+            search_button.setProperty(
+                "searchActive", search_visible
+            )
+            search_button.setToolTip(
+                "Close search" if search_visible
+                else "Search clipboard"
+            )
+            search_button.setAccessibleName(
+                "Close clipboard search" if search_visible
+                else "Search clipboard"
+            )
+            search_button.update()
+
+            for button in self.file_controls[:-1]:
+                button.setVisible(not clipboard)
+
+            for button in self.clipboard_controls[:-1]:
+                button.setVisible(clipboard)
+
+            tray.clipboard_search.setVisible(search_visible)
 
             gap = self.grid.spacing()
             nav_width = 48 + 76 + 2
@@ -145,6 +256,7 @@ def build(tray, layout):
                 + len(self.controls) * 30
                 + self.separator.width()
                 + gap * 7
+                + (100 if search_visible else 0)
             )
 
             compact_width = (
@@ -159,9 +271,19 @@ def build(tray, layout):
                 else 2
             )
 
-            if mode == self.mode:
+            layout_key = (
+                mode,
+                clipboard,
+                search_visible,
+                width < (380 if search_visible else 270) if clipboard else mode == 2
+            )
+
+            if layout_key == getattr(
+                self, "_layout_key", None
+            ) and self.mode is not None:
                 return
 
+            self._layout_key = layout_key
             self.mode = mode
 
             while self.grid.count():
@@ -170,7 +292,13 @@ def build(tray, layout):
             for col in range(10):
                 self.grid.setColumnStretch(col, 0)
 
-            narrow = mode == 2
+            self.mark.show()
+            tray.nav.show()
+
+            narrow = (
+                width < (380 if search_visible else 270) if clipboard
+                else mode == 2
+            )
 
             from ui.icons import toolbar_icon
 
@@ -209,7 +337,52 @@ def build(tray, layout):
                     24 if narrow else 30, 30
                 )
 
-            if mode == 0:
+            if clipboard:
+                self.separator.hide()
+
+                self.grid.addWidget(self.mark, 0, 0)
+
+                tray.nav.show()
+
+                tray.clipboard_search_button.show()
+
+                if search_visible:
+                    self.grid.addWidget(tray.nav, 0, 1)
+
+                    tray.clipboard_search.setMaximumWidth(180)
+
+                    self.grid.addWidget(
+                        tray.clipboard_search, 0, 2,
+                        Qt.AlignmentFlag.AlignRight
+                    )
+                    self.grid.setColumnStretch(2, 1)
+
+                    self.grid.addWidget(
+                        tray.clipboard_search_button, 0, 3
+                    )
+
+                else:
+                    self.grid.addWidget(tray.nav, 0, 1)
+                    self.grid.setColumnStretch(2, 1)
+
+                    self.grid.addWidget(
+                        tray.clipboard_search_button, 0, 3
+                    )
+
+                self.grid.addWidget(
+                    tray.clipboard_pause, 0, 4
+                )
+
+                self.grid.addWidget(
+                    tray.buttons["settings"], 0, 5
+                )
+
+                for button in self.clipboard_controls:
+                    button.setFixedSize(30, 30)
+
+                self.setFixedHeight(38)
+
+            elif mode == 0:
                 self.grid.addWidget(self.mark, 0, 0)
                 self.grid.addWidget(tray.nav, 0, 1)
                 self.grid.setColumnStretch(2, 1)

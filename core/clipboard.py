@@ -1,5 +1,6 @@
 
 import hashlib
+import time
 from PySide6.QtCore import QObject, QTimer, QBuffer, QIODevice, Signal
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
@@ -95,7 +96,8 @@ class ClipboardHistory(QObject):
             "kind": kind,
             "data": data,
             "key": key,
-            "pinned": pinned
+            "pinned": pinned,
+            "timestamp": time.time()
         })
 
         self.sort_entries()

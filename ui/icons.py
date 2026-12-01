@@ -142,6 +142,19 @@ def _render_toolbar_icon(name, color, angle=0):
         ):
             line(*coords)
 
+    elif name == "copy":
+        line(4,3,15,3)
+        line(4,3,4,15)
+        line(4,15,7,15)
+        line(9,7,20,7)
+        line(20,7,20,21)
+        line(20,21,9,21)
+        line(9,21,9,7)
+
+    elif name == "check":
+        line(5,12,10,17)
+        line(10,17,19,7)
+
     elif name in ("maintenance", "remove"):
         line(3,6,21,6)
         line(9,3,15,3)

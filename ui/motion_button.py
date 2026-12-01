@@ -1,4 +1,4 @@
-﻿"""Event-driven toolbar microinteractions."""
+"""Event-driven toolbar microinteractions."""
 
 from PySide6.QtCore import Qt, QRectF, QSize, QEvent
 from PySide6.QtGui import QPainter, QColor, QPen, QIcon
@@ -92,6 +92,13 @@ class MotionButton(QPushButton):
         rect = QRectF(self.rect()).adjusted(
             1, 1, -1, -1
         )
+
+        if self.property("searchActive"):
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(
+                "#48494d" if dark else "#d4dce8"
+            ))
+            p.drawRoundedRect(rect, 7, 7)
 
         alpha = int(38 * self.highlight.value)
 

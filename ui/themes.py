@@ -88,14 +88,14 @@ class ThemeMixin:
                 background:{hover};
                 color:{fg};
                 border:1px solid {border};
-                border-radius:5px;
+                border-radius:7px;
                 padding:2px 7px;
                 font-family:'Segoe UI';
                 font-size:12px;
                 selection-background-color:{selected};
             }}
             QLineEdit#clipboardSearch:focus {{
-                border-color:#85878c;
+                border-color:{border};
             }}
             QListWidget#clipboardList::item {{
                 padding:2px 5px;
@@ -141,6 +141,25 @@ class ThemeMixin:
                         fg
                     )
                 )
+
+        if hasattr(self, "clipboard_search_button"):
+            self.clipboard_search_button.setIcon(
+                toolbar_icon("search", muted)
+            )
+
+        if hasattr(self, "clipboard_pause"):
+            self.clipboard_pause.setIcon(
+                toolbar_icon(
+                    "resume" if self.clipboard_history.paused
+                    else "pause",
+                    muted
+                )
+            )
+
+        if hasattr(self, "clipboard_clear"):
+            self.clipboard_clear.setIcon(
+                toolbar_icon("remove", muted)
+            )
 
         self.sync_stack_button()
         self.files.viewport().update()
