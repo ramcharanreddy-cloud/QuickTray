@@ -69,11 +69,13 @@ def show_bubbles(tray):
     elif action==stack: show_stack(tray)
 
 def show_stack(tray):
+    from ui.design import Timing, Easing
+    from ui.motion import easing_curve, reduced_motion_enabled
     from PySide6.QtCore import (
-        QRectF, QVariantAnimation, QEasingCurve
+        QRectF, QVariantAnimation, QEvent
     )
-    from PySide6.QtGui import QPainter
-    from PySide6.QtWidgets import QWidget
+    from PySide6.QtGui import QPainter, QPixmap
+    from PySide6.QtWidgets import QWidget, QStyleOptionViewItem
 
     view = tray.files
 
@@ -98,9 +100,34 @@ def show_stack(tray):
             if not bounds.intersects(rect):
                 continue
 
+            if rect.width() <= 0 or rect.height() <= 0:
+                continue
+
+            dpr = viewport.devicePixelRatioF()
+            pix = QPixmap(
+                max(1, round(rect.width() * dpr)),
+                max(1, round(rect.height() * dpr))
+            )
+            pix.setDevicePixelRatio(dpr)
+            pix.fill(Qt.GlobalColor.transparent)
+
+            option = QStyleOptionViewItem()
+            option.initFrom(view)
+            option.rect = rect.translated(-rect.topLeft())
+
+            painter = QPainter(pix)
+            try:
+                view.itemDelegate().paint(
+                    painter,
+                    option,
+                    view.indexFromItem(item)
+                )
+            finally:
+                painter.end()
+
             result[item.data(role)] = (
                 QRectF(rect),
-                item.icon().pixmap(70, 48),
+                pix,
                 item.text()
             )
 
@@ -117,7 +144,6 @@ def show_stack(tray):
 
     before = positions()
     old_stack = stack_rect()
-    old_snapshot = viewport.grab()
 
     view._stack_animating = True
     view.motion.point(None)
@@ -134,7 +160,7 @@ def show_stack(tray):
     if hasattr(tray, "sync_stack_button"):
         tray.sync_stack_button()
 
-    if not before or not after:
+    if reduced_motion_enabled() or not before or not after:
         view._stack_animating = False
         return
 
@@ -149,6 +175,16 @@ def show_stack(tray):
             self.setAttribute(
                 Qt.WidgetAttribute.WA_NoSystemBackground
             )
+
+        def eventFilter(self, watched, event):
+            if event.type() in (
+                QEvent.Type.Resize,
+                QEvent.Type.Hide,
+                QEvent.Type.Close,
+            ):
+                finish()
+
+            return False
 
         def paintEvent(self, event):
             painter = QPainter(self)
@@ -192,36 +228,15 @@ def show_stack(tray):
                     end.width()-start.width()
                 )*p
 
-                actual = pix.deviceIndependentSize()
+                height = start.height() + (
+                    end.height()-start.height()
+                )*p
 
                 painter.setOpacity(opacity)
                 painter.drawPixmap(
-                    QRectF(
-                        x+(width-actual.width())/2,
-                        y+5+(48-actual.height())/2,
-                        actual.width(),
-                        actual.height()
-                    ),
+                    QRectF(x, y, width, height),
                     pix,
                     QRectF(pix.rect())
-                )
-
-                painter.setPen(
-                    Qt.GlobalColor.white
-                    if tray.dark
-                    else Qt.GlobalColor.black
-                )
-
-                text = painter.fontMetrics().elidedText(
-                    label,
-                    Qt.TextElideMode.ElideMiddle,
-                    max(1, int(width-8))
-                )
-
-                painter.drawText(
-                    QRectF(x+4,y+53,width-8,18),
-                    Qt.AlignmentFlag.AlignCenter,
-                    text
                 )
 
             painter.end()
@@ -237,26 +252,51 @@ def show_stack(tray):
 
     animation = QVariantAnimation(view)
     view._stack_animation = animation
-    animation.setDuration(280)
+    animation.setDuration(Timing.STACK)
     animation.setStartValue(0.0)
     animation.setEndValue(1.0)
-    animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+    animation.setEasingCurve(
+        easing_curve(
+            Easing.SPATIAL if tray.stack_open
+            else Easing.CONTRACTION
+        )
+    )
 
     def frame(value):
         overlay.progress = float(value)
         overlay.update()
 
+    finished = False
+    watched_widgets = (tray, view, viewport)
+
     def finish():
+        nonlocal finished
+
+        if finished:
+            return
+
+        finished = True
+        animation.stop()
+
+        for widget in watched_widgets:
+            widget.removeEventFilter(overlay)
+
         view._stack_transition_paint = False
         view._stack_animating = False
-        overlay.hide()
-        overlay.deleteLater()
         view._stack_overlay = None
         view._stack_animation = None
+
+        overlay.hide()
+        overlay.deleteLater()
         animation.deleteLater()
+
         viewport.update()
 
     animation.valueChanged.connect(frame)
     animation.finished.connect(finish)
+
+    for widget in watched_widgets:
+        widget.installEventFilter(overlay)
+
     animation.start()
 

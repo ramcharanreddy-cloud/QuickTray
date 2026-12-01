@@ -156,27 +156,76 @@ class CardDelegate(QStyledItemDelegate):
                 frame=True
             )
 
-            badge = QRectF(
-                min(cx+9, r.right()-25),
-                max(r.top(), cy+image_height/2-15),
-                25, 15
-            )
+            # Adaptive stack counter
+            if image_height >= 16 and r.width() >= 26:
+                from ui.design import Geometry
 
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor("#232427"))
-            painter.drawRoundedRect(badge, 6, 6)
+                count_text = (
+                    str(stack_count)
+                    if stack_count < 100
+                    else "99+"
+                )
 
-            painter.setPen(QColor("#ffffff"))
-            font = painter.font()
-            font.setPixelSize(10)
-            font.setBold(True)
-            painter.setFont(font)
+                badge_height = min(
+                    17.0, max(12.0, image_height * 0.30)
+                )
 
-            painter.drawText(
-                badge,
-                Qt.AlignmentFlag.AlignCenter,
-                str(stack_count) if stack_count < 100 else "99+"
-            )
+                font = painter.font()
+                font.setPixelSize(
+                    max(8, min(10, int(badge_height * 0.65)))
+                )
+                font.setBold(True)
+                painter.setFont(font)
+
+                badge_width = max(
+                    badge_height,
+                    painter.fontMetrics().horizontalAdvance(
+                        count_text
+                    ) + 10
+                )
+
+                badge_width = min(
+                    badge_width, r.width() - 4
+                )
+
+                badge = QRectF(
+                    min(
+                        cx + 10 * image_scale,
+                        r.right() - badge_width - 2
+                    ),
+                    max(
+                        r.top() + 1,
+                        cy + image_height / 2
+                        - badge_height - 1
+                    ),
+                    badge_width,
+                    badge_height
+                )
+
+                background = QColor(
+                    "#18191c" if dark else "#34363b"
+                )
+                background.setAlpha(
+                    int(225 + 30 * amount)
+                )
+
+                radius = min(
+                    Geometry.COUNTER_RADIUS,
+                    badge_height / 2
+                )
+
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(background)
+                painter.drawRoundedRect(
+                    badge, radius, radius
+                )
+
+                painter.setPen(QColor("#ffffff"))
+                painter.drawText(
+                    badge,
+                    Qt.AlignmentFlag.AlignCenter,
+                    count_text
+                )
 
         elif image:
             photo(
