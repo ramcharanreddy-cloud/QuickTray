@@ -1,8 +1,32 @@
+import os
+from functools import lru_cache
 from PySide6.QtCore import Qt, QTimer, QMimeData, QUrl, QSize, Signal, QRectF, QEvent, QPointF
 from PySide6.QtGui import QDrag, QPainter, QColor, QPen
 from PySide6.QtWidgets import QApplication, QListWidget, QStyledItemDelegate, QStyleOptionViewItem, QStyle, QLabel
 from core.security import safe_file
 from ui.animations import Motion
+
+
+@lru_cache(maxsize=512)
+def file_metadata(path):
+    try:
+        if os.path.isdir(path):
+            return "Folder"
+
+        size = os.path.getsize(path)
+
+        for unit in ("B", "KB", "MB", "GB", "TB"):
+            if size < 1024 or unit == "TB":
+                if unit == "B":
+                    return f"{int(size)} B"
+                return f"{size:.1f} {unit}"
+            size /= 1024
+
+    except (OSError, TypeError):
+        return ""
+
+    return ""
+
 
 class CardDelegate(QStyledItemDelegate):
     def sizeHint(self, option, index):
@@ -10,19 +34,19 @@ class CardDelegate(QStyledItemDelegate):
     def paint(self,painter,option,index):
         opt=QStyleOptionViewItem(option); self.initStyleOption(opt,index)
         painter.save(); painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r=QRectF(opt.rect).adjusted(3,3,-3,-3); selected=bool(opt.state & QStyle.StateFlag.State_Selected); hover=bool(opt.state & QStyle.StateFlag.State_MouseOver)
+        r=QRectF(opt.rect).adjusted(2,3,-2,-3); selected=bool(opt.state & QStyle.StateFlag.State_Selected); hover=bool(opt.state & QStyle.StateFlag.State_MouseOver)
         view=self.parent(); dark=view.window().dark
         path=index.data(Qt.ItemDataRole.UserRole); strength=view.motion.hover.get(path,0)
         progress=view.motion.progress(path); painter.setOpacity(.85+.15*progress); painter.translate(0,2*(1-progress))
         if selected or hover:
             bg=('#48494d' if selected else '#37383c') if dark else ('#d4dce8' if selected else '#e5e7eb')
-            painter.setBrush(QColor(bg)); painter.setPen(Qt.PenStyle.NoPen); painter.drawRoundedRect(r,6,6)
+            painter.setBrush(QColor(bg)); painter.setPen(Qt.PenStyle.NoPen); painter.drawRoundedRect(r,7,7)
         if selected:
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(
-                QColor("#85878c" if dark else "#8493a5"), 1
+                QColor("#9980f6" if dark else "#5842e1"), 0.8
             ))
-            painter.drawRoundedRect(r, 6, 6)
+            painter.drawRoundedRect(r, 7, 7)
         from ui.menus import is_image
 
         role = int(Qt.ItemDataRole.UserRole)
@@ -53,6 +77,9 @@ class CardDelegate(QStyledItemDelegate):
             painter.save()
             painter.translate(cx, cy)
             painter.rotate(angle)
+
+            width = max(1, width * image_scale)
+            height = max(1, height * image_scale)
 
             pix = icon.pixmap(
                 QSize(int(width), int(height))
@@ -87,7 +114,20 @@ class CardDelegate(QStyledItemDelegate):
             painter.restore()
 
         cx = r.center().x()
-        cy = r.top() + 27
+        show_metadata = r.height() >= 86
+        show_label = r.height() >= 24
+
+        label_space = (
+            34 if show_metadata
+            else 19 if show_label
+            else 0
+        )
+
+        image_height = max(
+            1, min(56, r.height() - label_space - 6)
+        )
+        image_scale = image_height / 56
+        cy = r.top() + 3 + image_height / 2
 
         scale = (
             0.94 if pressed
@@ -117,7 +157,9 @@ class CardDelegate(QStyledItemDelegate):
             )
 
             badge = QRectF(
-                cx+13, r.top()+34, 27, 17
+                min(cx+9, r.right()-25),
+                max(r.top(), cy+image_height/2-15),
+                25, 15
             )
 
             painter.setPen(Qt.PenStyle.NoPen)
@@ -133,45 +175,88 @@ class CardDelegate(QStyledItemDelegate):
             painter.drawText(
                 badge,
                 Qt.AlignmentFlag.AlignCenter,
-                str(stack_count)
+                str(stack_count) if stack_count < 100 else "99+"
             )
 
         elif image:
             photo(
                 opt.icon,
                 cx, cy - 3*amount,
-                70*scale, 48*scale
+                max(1, min(72, r.width()-8))*scale, 56*scale
             )
 
         else:
             photo(
                 opt.icon,
-                cx, r.top()+26,
-                70, 48
+                cx, cy,
+                max(1, min(72, r.width()-8)), 56
             )
 
         painter.restore()
 
-        if selected and not stack_count:
-            center = QPointF(r.right()-9, r.top()+9)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor("#666b73"))
-            painter.drawEllipse(center, 7, 7)
-            painter.setPen(QPen(
-                QColor("#ffffff"), 1.5,
-                Qt.PenStyle.SolidLine,
-                Qt.PenCapStyle.RoundCap
-            ))
-            painter.drawLine(
-                center + QPointF(-3, 0),
-                center + QPointF(-1, 2)
+        if not show_label:
+            painter.restore()
+            return
+
+        from PySide6.QtGui import QFont, QFontMetrics
+
+        font = QFont("Segoe UI")
+        font.setPixelSize(11)
+        painter.setFont(font)
+
+        label_width = max(1, int(r.width() - 8))
+
+        text = QFontMetrics(font).elidedText(
+            opt.text,
+            Qt.TextElideMode.ElideMiddle,
+            label_width
+        )
+
+        painter.setPen(QColor(
+            "#f5f5fa" if dark else "#22222b"
+        ))
+
+        painter.drawText(
+            QRectF(
+                r.left()+4,
+                r.bottom()-(31 if show_metadata else 17),
+                label_width, 16
+            ),
+            Qt.AlignmentFlag.AlignCenter,
+            text
+        )
+
+        if not show_metadata:
+            painter.restore()
+            return
+
+        font.setPixelSize(10)
+        painter.setFont(font)
+
+        painter.setPen(QColor(
+            "#a5a5ad" if dark else "#686878"
+        ))
+
+        metadata = (
+            f"{stack_count} images"
+            if stack_count
+            else file_metadata(path)
+        )
+
+        painter.drawText(
+            QRectF(
+                r.left()+4, r.bottom()-15,
+                label_width, 13
+            ),
+            Qt.AlignmentFlag.AlignCenter,
+            QFontMetrics(font).elidedText(
+                metadata,
+                Qt.TextElideMode.ElideRight,
+                label_width
             )
-            painter.drawLine(
-                center + QPointF(-1, 2),
-                center + QPointF(3, -3)
-            )
-        painter.setPen(QColor('#f1f1f7' if dark else '#292932')); painter.setFont(opt.font)
-        text=opt.fontMetrics.elidedText(opt.text,Qt.TextElideMode.ElideMiddle,int(r.width()-4)); painter.drawText(QRectF(r.left()+2,r.bottom()-19,r.width()-4,17),Qt.AlignmentFlag.AlignCenter,text); painter.restore()
+        )
+
+        painter.restore()
 
 
 
@@ -266,7 +351,7 @@ class Files(QListWidget):
         if w < 1 or h < 1:
             return
 
-        compact = self.maximumViewportSize().height() < 152
+        compact = self.maximumViewportSize().height() < 200
 
         horizontal = (
             Qt.ScrollBarPolicy.ScrollBarAsNeeded
@@ -307,10 +392,15 @@ class Files(QListWidget):
 
         available_width = max(1, available_width)
 
-        columns = max(1, available_width // 104)
+        columns = max(1, available_width // 96)
         cell_width = max(1, available_width // columns)
 
-        size = QSize(cell_width, 76)
+        cell_height = (
+            max(1, min(100, h - 2))
+            if compact else 100
+        )
+
+        size = QSize(cell_width, cell_height)
 
         if self.gridSize() != size:
             self.setGridSize(size)
