@@ -1,3 +1,4 @@
+from heapq import nlargest
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QSize, Qt, Signal, Slot
@@ -26,7 +27,13 @@ class ScanWorker(QObject):
                     except OSError: pass
             except OSError: pass
         pinned=[(p,found.get(p,0)) for p in favourites if safe_file(p)]
-        recent=pinned+sorted([(p,t) for p,t in found.items() if p not in favourites],key=lambda x:(x[1],x[0]),reverse=True)[:30]
+        favourite_paths = set(favourites)
+        recent = pinned + nlargest(
+            30,
+            ((p, t) for p, t in found.items()
+             if p not in favourite_paths),
+            key=lambda x: (x[1], x[0])
+        )
         images={}
         for path,stamp in recent:
             if previous.get(path)==stamp: continue
