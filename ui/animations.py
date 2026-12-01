@@ -1,8 +1,8 @@
 from time import monotonic
 
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import Qt, QTimer
 
-from ui.design import Timing, Easing
+from ui.design import Easing, Timing
 from ui.motion import easing_curve
 
 

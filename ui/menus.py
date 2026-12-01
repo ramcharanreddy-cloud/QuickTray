@@ -1,8 +1,11 @@
-from ui.dialogs import Dialogs
-from PySide6.QtWidgets import QMenu, QMessageBox
-from PySide6.QtGui import QImage, QPixmap, QIcon
-from PySide6.QtCore import Qt
 from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtWidgets import QMenu
+
+from ui.dialogs import Dialogs
+
 
 def is_image(path):
     return Path(path).suffix.lower() in {".png",".jpg",".jpeg",".webp",".bmp",".gif"}
@@ -69,13 +72,12 @@ def show_bubbles(tray):
     elif action==stack: show_stack(tray)
 
 def show_stack(tray):
-    from ui.design import Timing, Easing
-    from ui.motion import easing_curve, reduced_motion_enabled
-    from PySide6.QtCore import (
-        QRectF, QVariantAnimation, QEvent
-    )
+    from PySide6.QtCore import QEvent, QRectF, QVariantAnimation
     from PySide6.QtGui import QPainter, QPixmap
-    from PySide6.QtWidgets import QWidget, QStyleOptionViewItem
+    from PySide6.QtWidgets import QStyleOptionViewItem, QWidget
+
+    from ui.design import Easing, Timing
+    from ui.motion import easing_curve, reduced_motion_enabled
 
     view = tray.files
 

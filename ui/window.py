@@ -1,20 +1,57 @@
-from ui.dialogs import Dialogs
-import os, sys, subprocess, ctypes, winreg, stat, atexit, uuid
-from ctypes import wintypes
+import os
+import subprocess
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer, QMimeData, QUrl, QSize, QSettings, QPropertyAnimation, QEasingCurve, Signal, QRectF, QPointF, QEvent, QItemSelectionModel, QObject, QThread, Slot
-from PySide6.QtGui import QDrag, QPixmap, QIcon, QPainter, QColor, QPen, QImageReader, QPalette, QFont, QPainterPath
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QFileIconProvider, QMenu, QPushButton, QFileDialog, QMessageBox, QStyle, QGraphicsDropShadowEffect, QStyledItemDelegate, QStyleOptionViewItem
-from PySide6.QtCore import QFileSystemWatcher, QFileInfo, QRect, QParallelAnimationGroup, QVariantAnimation
-from PySide6.QtWidgets import QGraphicsOpacityEffect
 
-from core.security import local_path, safe_file, default_folders
-from core.scanner import ScanWorker
+from PySide6.QtCore import (
+    QEasingCurve,
+    QFileSystemWatcher,
+    QItemSelectionModel,
+    QMimeData,
+    QPropertyAnimation,
+    QRectF,
+    QSettings,
+    QSize,
+    Qt,
+    QThread,
+    QTimer,
+    QUrl,
+    QVariantAnimation,
+    Signal,
+    Slot,
+)
+from PySide6.QtGui import (
+    QColor,
+    QIcon,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileIconProvider,
+    QGraphicsOpacityEffect,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QStyle,
+    QVBoxLayout,
+    QWidget,
+)
+
 from core.clipboard import ClipboardHistory
+from core.scanner import ScanWorker
+from core.security import default_folders, local_path, safe_file
 from core.settings import SettingsMixin
-from ui.icons import logo, toolbar_icon, file_icon
-from ui.file_grid import Files, CardDelegate, DragHandle
+from ui.dialogs import Dialogs
+from ui.file_grid import CardDelegate, Files
+from ui.icons import file_icon, logo, toolbar_icon
 from ui.themes import ThemeMixin
+
 
 class Tray(QWidget, ThemeMixin, SettingsMixin):
     scan_request = Signal(object)
@@ -220,7 +257,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
 
     def build_navigation(self):
-        from PySide6.QtWidgets import QStackedWidget, QButtonGroup, QLineEdit
+        from PySide6.QtWidgets import QButtonGroup, QLineEdit
 
         from ui.tray_surface import FluidNavigation
         self.nav = FluidNavigation(self)
@@ -256,8 +293,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
 
+        from ui.design import Geometry
         from ui.motion import MotionChannel, reduced_motion_enabled
-        from ui.design import Timing, Geometry
 
         class ClipboardSearch(QLineEdit):
             def __init__(field):
@@ -348,8 +385,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         self.clipboard_search.setClearButtonEnabled(True)
         self.clipboard_search.setFixedHeight(Geometry.ACTION_SIZE)
         self.clipboard_search.setMinimumWidth(0)
-        from ui.motion_button import MotionButton
         from ui.design import Geometry, palette
+        from ui.motion_button import MotionButton
 
         self.clipboard_pause = MotionButton(self)
         self.clipboard_clear = MotionButton(self)
@@ -579,7 +616,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
                     from ui.clipboard_view import (
                         classify_clipboard_text,
-                        clipboard_preview
+                        clipboard_preview,
                     )
 
                     display_kind = classify_clipboard_text(text)
@@ -623,9 +660,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
                     Qt.ItemDataRole.UserRole, entry["key"]
                 )
 
-                from ui.clipboard_view import (
-                    ROLE_KIND, ROLE_PINNED, ROLE_TIMESTAMP
-                )
+                from ui.clipboard_view import ROLE_KIND, ROLE_PINNED, ROLE_TIMESTAMP
 
                 item.setData(ROLE_KIND, display_kind)
                 item.setData(
@@ -756,7 +791,6 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             )
 
     def animate_clipboard_results(self):
-        from PySide6.QtWidgets import QGraphicsOpacityEffect
         from ui.motion import MotionChannel, reduced_motion_enabled
 
         viewport = self.clipboard_list.viewport()
@@ -891,9 +925,10 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             widget.setParent(self)
 
     def build_layout(self):
-        from ui.tray_surface import SatinPanel
-        from ui import glass_shelf
         from PySide6.QtWidgets import QLayout, QSizePolicy
+
+        from ui import glass_shelf
+        from ui.tray_surface import SatinPanel
 
         self.outer.setSizeConstraint(
             QLayout.SizeConstraint.SetNoConstraint
@@ -953,9 +988,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
     def _toggle_collapse_immediate(self):
         from PySide6.QtCore import QPoint, QSize
-        from ui.glass_shelf import (
-            OrbButton, minimum_tray_height
-        )
+
+        from ui.glass_shelf import OrbButton, minimum_tray_height
 
         if (
             self.files.dragging
@@ -1069,8 +1103,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self._quicktray_menu(True)
 
     def _quicktray_menu(self, orb=False):
-        from PySide6.QtCore import QPoint, QPointF
-        from PySide6.QtGui import QPixmap, QIcon, QPainter, QPen, QColor
+        from PySide6.QtCore import QPoint
         from PySide6.QtWidgets import QApplication, QMenu
 
         from ui.design import palette
@@ -1436,13 +1469,14 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.manage_watched_folders()
 
     def manage_watched_folders(self):
-        from PySide6.QtCore import (
-            QRectF, QVariantAnimation, QEasingCurve
-        )
-        from PySide6.QtGui import QPainter, QColor, QPen, QPainterPath
+        from PySide6.QtCore import QEasingCurve, QRectF
+        from PySide6.QtGui import QColor, QPainter, QPen
         from PySide6.QtWidgets import (
-            QDialog, QFrame, QScrollArea, QAbstractButton,
-            QSizePolicy, QStyle
+            QAbstractButton,
+            QDialog,
+            QFrame,
+            QScrollArea,
+            QSizePolicy,
         )
 
         dark = self.dark

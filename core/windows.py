@@ -1,11 +1,16 @@
-from ui.dialogs import Dialogs
-import sys, ctypes, atexit
+import atexit
+import ctypes
+import sys
 from ctypes import wintypes
+
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QImageReader
-from PySide6.QtWidgets import QApplication, QMessageBox, QMenu
-from ui.window import Tray
+from PySide6.QtWidgets import QApplication, QMenu
+
+from ui.dialogs import Dialogs
 from ui.icons import logo
+from ui.window import Tray
+
 
 def main():
     app=QApplication(sys.argv)

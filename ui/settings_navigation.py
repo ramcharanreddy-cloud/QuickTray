@@ -1,10 +1,11 @@
 """QuickTray settings navigation component."""
 
-from PySide6.QtCore import Qt, QRectF
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QApplication, QPushButton
-from ui.motion import MotionChannel, reduced_motion_enabled
+
 from ui.design import Timing, Typography
+from ui.motion import MotionChannel, reduced_motion_enabled
 
 
 class NavigationButton(QPushButton):

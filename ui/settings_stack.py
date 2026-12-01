@@ -1,10 +1,9 @@
 """Animated settings category transitions."""
 
-from PySide6.QtWidgets import (
-    QStackedWidget, QGraphicsOpacityEffect
-)
+from PySide6.QtWidgets import QGraphicsOpacityEffect, QStackedWidget
+
+from ui.design import Easing, Timing
 from ui.motion import MotionChannel, reduced_motion_enabled
-from ui.design import Timing, Easing
 
 
 class AnimatedSettingsStack(QStackedWidget):

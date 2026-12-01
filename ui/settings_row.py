@@ -2,9 +2,14 @@
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QWidget, QLabel, QBoxLayout,
-    QHBoxLayout, QVBoxLayout, QSizePolicy
+    QBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
 )
+
 from ui.design import Geometry
 
 

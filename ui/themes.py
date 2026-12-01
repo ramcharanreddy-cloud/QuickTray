@@ -1,7 +1,9 @@
-from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QPalette
+from PySide6.QtWidgets import QApplication
+
+from ui.design import Material, palette
 from ui.icons import toolbar_icon
-from ui.design import palette, Material
+
 
 class ThemeMixin:
     def set_tray_opacity(self, value):

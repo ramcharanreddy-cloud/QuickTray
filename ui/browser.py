@@ -1,5 +1,5 @@
-from ui.dialogs import Dialogs
 from core.security import safe_file
+from ui.dialogs import Dialogs
 
 
 def show_browser(tray):

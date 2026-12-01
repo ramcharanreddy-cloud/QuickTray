@@ -1,15 +1,15 @@
 """Shared event-driven motion controller for QuickTray."""
 
 from PySide6.QtCore import (
-    QObject,
-    Signal,
-    QPointF,
-    QEasingCurve,
-    QVariantAnimation,
     QAbstractAnimation,
+    QEasingCurve,
+    QObject,
+    QPointF,
+    QVariantAnimation,
+    Signal,
 )
 
-from ui.design import Timing, Easing
+from ui.design import Easing, Timing
 
 
 def easing_curve(points=Easing.STANDARD):
@@ -122,7 +122,8 @@ class MotionChannel(QObject):
 
 from math import exp
 from time import monotonic
-from PySide6.QtCore import QPoint, QTimer, Qt, QEvent
+
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
 
 
 class DragMotion(QObject):

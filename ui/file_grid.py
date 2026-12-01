@@ -1,8 +1,27 @@
 import os
 from functools import lru_cache
-from PySide6.QtCore import Qt, QTimer, QMimeData, QUrl, QSize, Signal, QRectF, QEvent, QPointF
-from PySide6.QtGui import QDrag, QPainter, QColor, QPen
-from PySide6.QtWidgets import QApplication, QListWidget, QStyledItemDelegate, QStyleOptionViewItem, QStyle, QLabel
+
+from PySide6.QtCore import (
+    QEvent,
+    QMimeData,
+    QPointF,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    QUrl,
+    Signal,
+)
+from PySide6.QtGui import QColor, QDrag, QPainter, QPen
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QListWidget,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+)
+
 from core.security import safe_file
 from ui.animations import Motion
 

@@ -1,8 +1,10 @@
-from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QLinearGradient, QColor, QPainter, QPixmap, QImage
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QLinearGradient, QPainter
+
+from ui.design import Easing, Timing
 from ui.icons import logo
-from ui.design import Timing, Easing
 from ui.motion import easing_curve
+
 
 def glare(p, rect, strength):
     g=QLinearGradient(rect.topLeft(),rect.bottomRight())
@@ -54,9 +56,7 @@ def cancel_orb_transition(tray):
 
 
 def animate_orb_transition(tray, change):
-    from PySide6.QtCore import (
-        QRect, QRectF, QVariantAnimation, QEasingCurve
-    )
+    from PySide6.QtCore import QRect, QVariantAnimation
     from PySide6.QtWidgets import QWidget
 
     if (

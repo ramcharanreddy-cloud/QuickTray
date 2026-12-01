@@ -1,7 +1,10 @@
 from pathlib import Path
-from PySide6.QtCore import QObject, Signal, Slot, QSize, Qt
+
+from PySide6.QtCore import QObject, QSize, Qt, Signal, Slot
 from PySide6.QtGui import QImageReader
+
 from core.security import local_path, safe_file
+
 
 class ScanWorker(QObject):
     finished = Signal(object)

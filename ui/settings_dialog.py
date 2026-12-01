@@ -1,8 +1,9 @@
 """Animated QuickTray settings dialog."""
 
 from PySide6.QtWidgets import QDialog
+
+from ui.design import Easing, Timing
 from ui.motion import MotionChannel, reduced_motion_enabled
-from ui.design import Timing, Easing
 
 
 class SettingsDialog(QDialog):

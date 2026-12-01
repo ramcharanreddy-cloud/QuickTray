@@ -1,9 +1,13 @@
-from ui.dialogs import Dialogs
-import sys, subprocess, winreg
+import subprocess
+import sys
+import winreg
 from pathlib import Path
+
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMenu, QMessageBox
-from core.security import default_folders
+from PySide6.QtWidgets import QMessageBox
+
+from ui.dialogs import Dialogs
+
 
 class SettingsMixin:
     def save(self):
@@ -12,19 +16,20 @@ class SettingsMixin:
 
 
     def options(self):
-        from PySide6.QtCore import (
-            Qt, QRectF, QVariantAnimation, QEasingCurve, QSize
-        )
-        from PySide6.QtGui import (
-            QColor, QPainter, QPen, QPalette, QPixmap, QIcon
-        )
+        from PySide6.QtCore import QRectF, QSize, Qt
+        from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap
         from PySide6.QtWidgets import (
-            QApplication, QDialog, QWidget, QFrame, QLabel,
-            QPushButton, QAbstractButton, QVBoxLayout,
-            QHBoxLayout, QGridLayout, QStackedWidget,
-            QScrollArea, QMessageBox, QButtonGroup,
-            QToolButton
+            QApplication,
+            QButtonGroup,
+            QFrame,
+            QGridLayout,
+            QHBoxLayout,
+            QLabel,
+            QScrollArea,
+            QVBoxLayout,
+            QWidget,
         )
+
         from ui.icons import logo, toolbar_icon
 
         tray = self
@@ -65,11 +70,8 @@ class SettingsMixin:
             except OSError:
                 return False
 
-        from ui.motion import (
-            MotionChannel, reduced_motion_enabled
-        )
-        from ui.design import Timing, Easing
-
+        from ui.design import Timing
+        from ui.motion import MotionChannel, reduced_motion_enabled
         from ui.settings_dialog import SettingsDialog
 
         dialog = SettingsDialog(tray)
@@ -80,12 +82,9 @@ class SettingsMixin:
 
         colors = {}
 
-        from ui.settings_controls import (
-            Switch, SettingsButton, OpacitySlider
-        )
+        from ui.settings_controls import OpacitySlider, SettingsButton, Switch
 
         def make_icon(name, color):
-            from ui.icons import toolbar_icon
 
             if name in (
                 "general", "appearance", "position",
@@ -204,7 +203,7 @@ class SettingsMixin:
             p.end()
             return QIcon(pix)
 
-        from ui.design import Geometry, Spacing, Typography
+        from ui.design import Geometry, Spacing
 
         root = QHBoxLayout(dialog)
         root.setContentsMargins(16, 16, 18, 16)
@@ -230,8 +229,6 @@ class SettingsMixin:
 
         root.addWidget(sidebar)
 
-        from PySide6.QtWidgets import QGraphicsOpacityEffect
-        from PySide6.QtCore import QEvent
 
         from ui.settings_stack import AnimatedSettingsStack
 
@@ -256,8 +253,7 @@ class SettingsMixin:
             b.clicked.connect(callback)
             return b
 
-        from ui.motion import MotionChannel, reduced_motion_enabled
-        from ui.design import Timing, palette
+        from ui.design import palette
 
         selection_motion = MotionChannel(sidebar, 0.0)
 
@@ -324,7 +320,6 @@ class SettingsMixin:
 
             return layout
 
-        from PySide6.QtWidgets import QBoxLayout, QSizePolicy
 
         row_groups = {}
 
@@ -523,9 +518,6 @@ class SettingsMixin:
         appearance.addLayout(themes)
         appearance.addSpacing(12)
 
-        from PySide6.QtWidgets import (
-            QSlider, QStyle, QStyleOptionSlider
-        )
 
 
         opacity_control = QWidget()

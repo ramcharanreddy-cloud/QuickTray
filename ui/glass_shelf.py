@@ -1,19 +1,23 @@
-from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QLabel, QFrame
 from PySide6.QtCore import Qt
-from ui.file_grid import DragHandle
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel
+
 from ui.effects import metallic_logo
+from ui.file_grid import DragHandle
+
 
 def minimum_tray_height(width):
     return 160 if width >= 338 else 192
 
 
 def build(tray, layout):
-    from PySide6.QtWidgets import (
-        QWidget, QGridLayout, QSizePolicy,
-        QApplication, QPushButton
-    )
     from PySide6.QtCore import QTimer
     from PySide6.QtGui import QIcon
+    from PySide6.QtWidgets import (
+        QApplication,
+        QGridLayout,
+        QSizePolicy,
+        QWidget,
+    )
 
     from ui.motion_button import MotionButton
 
@@ -144,7 +148,7 @@ def build(tray, layout):
             self.search_open = False
             self.active_tab = tray.content_stack.currentIndex()
 
-            from PySide6.QtGui import QShortcut, QKeySequence
+            from PySide6.QtGui import QKeySequence, QShortcut
 
             self.search_escape = QShortcut(
                 QKeySequence("Escape"),
@@ -465,9 +469,10 @@ def build(tray, layout):
 
 
 
-from PySide6.QtWidgets import QPushButton
 from PySide6.QtCore import QRectF
-from PySide6.QtGui import QPainter, QColor, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import QPushButton
+
 from ui.icons import logo
 
 
@@ -488,9 +493,7 @@ class OrbButton(QPushButton):
         self.setStyleSheet("background:transparent;border:0;")
         self.pixmap = logo().pixmap(32, 32)
 
-        from PySide6.QtCore import (
-            QVariantAnimation, QEasingCurve
-        )
+        from PySide6.QtCore import QEasingCurve, QVariantAnimation
 
         self.visual_scale = 1.0
         self._orb_press = None

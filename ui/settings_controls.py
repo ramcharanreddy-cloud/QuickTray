@@ -1,15 +1,18 @@
 """Reusable animated settings controls."""
 
-from PySide6.QtCore import Qt, QRectF
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
-    QApplication, QAbstractButton, QPushButton
+    QAbstractButton,
+    QApplication,
+    QPushButton,
+    QSlider,
+    QStyle,
+    QStyleOptionSlider,
 )
-from ui.motion import MotionChannel, reduced_motion_enabled
+
 from ui.design import Timing, Typography
-from PySide6.QtWidgets import (
-    QSlider, QStyle, QStyleOptionSlider
-)
+from ui.motion import MotionChannel, reduced_motion_enabled
 
 
 class Switch(QAbstractButton):

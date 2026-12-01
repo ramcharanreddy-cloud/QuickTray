@@ -1,11 +1,11 @@
 """QuickTray satin surface and fluid navigation."""
 
-from PySide6.QtCore import Qt, QRectF, QEvent
-from PySide6.QtGui import QPainter, QColor
+from PySide6.QtCore import QEvent, QRectF, Qt
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QWidget
 
 from ui.design import Geometry, Timing, palette
-from ui.materials import paint_surface, Surface
+from ui.materials import Surface, paint_surface
 from ui.motion import MotionChannel, reduced_motion_enabled
 
 
@@ -209,8 +209,8 @@ class FluidNavigation(QWidget):
 
 
 from PySide6.QtWidgets import (
-    QStackedWidget,
     QGraphicsOpacityEffect,
+    QStackedWidget,
 )
 
 

@@ -1,6 +1,6 @@
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QMessageBox, QFileDialog
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 
 class Dialogs:

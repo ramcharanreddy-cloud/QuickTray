@@ -1,12 +1,11 @@
 """QuickTray visual theme selection components."""
 
-from PySide6.QtCore import Qt, QRectF
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
-from PySide6.QtWidgets import (
-    QApplication, QSizePolicy, QToolButton
-)
-from ui.motion import MotionChannel, reduced_motion_enabled
+from PySide6.QtWidgets import QApplication, QSizePolicy, QToolButton
+
 from ui.design import Timing, Typography
+from ui.motion import MotionChannel, reduced_motion_enabled
 
 
 def draw_theme_preview(p, rect, kind, palette):

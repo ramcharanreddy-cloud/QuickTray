@@ -1,8 +1,10 @@
 import sys
 from functools import lru_cache
 from pathlib import Path
-from PySide6.QtCore import Qt, QRectF, QPointF
-from PySide6.QtGui import QPixmap, QIcon, QPainter, QColor, QPen, QFont, QPainterPath
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
+
 
 @lru_cache(maxsize=1)
 def _cached_logo():

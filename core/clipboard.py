@@ -1,7 +1,8 @@
 
 import hashlib
 import time
-from PySide6.QtCore import QObject, QTimer, QBuffer, QIODevice, Signal
+
+from PySide6.QtCore import QBuffer, QIODevice, QObject, QTimer, Signal
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 

@@ -1,22 +1,26 @@
 """Adaptive horizontal clipboard cards for QuickTray."""
 
-from PySide6.QtCore import Qt, QSize, QRectF, QTimer, QEvent
+import re
+from urllib.parse import unquote, urlsplit
+
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
-    QColor, QPainter, QPen, QFont,
-    QTextLayout, QTextOption,
+    QColor,
+    QFont,
+    QPainter,
+    QPen,
+    QTextLayout,
+    QTextOption,
 )
 from PySide6.QtWidgets import (
-    QListWidget,
     QListView,
-    QStyledItemDelegate,
+    QListWidget,
     QStyle,
+    QStyledItemDelegate,
 )
 
 from ui.design import Geometry, Spacing, Typography, palette
 from ui.icons import toolbar_icon
-from urllib.parse import urlsplit, unquote
-import re
-
 
 ROLE_KIND = int(Qt.ItemDataRole.UserRole) + 1
 ROLE_PINNED = int(Qt.ItemDataRole.UserRole) + 2
@@ -47,7 +51,7 @@ def format_clipboard_age(timestamp):
 def classify_clipboard_text(text):
     value = text.strip()
 
-    if re.fullmatch(r"https?://[^\s]+", value, re.I):
+    if re.fullmatch(r"https?://[^\s]+", value, re.IGNORECASE):
         try:
             url = urlsplit(value)
 
@@ -744,8 +748,7 @@ class ClipboardView(QListWidget):
     def start_entry_transition(
         self, key, name, duration
     ):
-        from ui.motion import MotionChannel
-        from ui.motion import reduced_motion_enabled
+        from ui.motion import MotionChannel, reduced_motion_enabled
 
         identity = (key, name)
 
@@ -898,8 +901,7 @@ class ClipboardView(QListWidget):
             painter.end()
 
     def card_motion(self, key, name, target, duration):
-        from ui.motion import MotionChannel
-        from ui.motion import reduced_motion_enabled
+        from ui.motion import MotionChannel, reduced_motion_enabled
 
         identity = (key, name)
         channel = self.card_motion_channels.get(identity)
@@ -966,8 +968,7 @@ class ClipboardView(QListWidget):
         super().mouseMoveEvent(event)
 
     def action_visibility(self, key, visible):
-        from ui.motion import MotionChannel
-        from ui.motion import reduced_motion_enabled
+        from ui.motion import MotionChannel, reduced_motion_enabled
 
         channel = self.action_channels.get(key)
 
@@ -1217,7 +1218,7 @@ class ClipboardView(QListWidget):
         if state is None or opacity <= 0:
             return
 
-        from PySide6.QtGui import QPainter, QColor, QFont
+        from PySide6.QtGui import QColor, QFont, QPainter
 
         states = {
             "empty": (

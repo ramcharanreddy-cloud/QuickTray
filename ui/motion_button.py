@@ -1,7 +1,7 @@
 """Event-driven toolbar microinteractions."""
 
-from PySide6.QtCore import Qt, QRectF, QSize, QEvent
-from PySide6.QtGui import QPainter, QColor, QPen, QIcon
+from PySide6.QtCore import QEvent, QRectF, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen
 from PySide6.QtWidgets import QPushButton
 
 from ui.motion import MotionChannel, reduced_motion_enabled
