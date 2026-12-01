@@ -4,6 +4,14 @@ from ui.icons import toolbar_icon
 from ui.design import palette, Material
 
 class ThemeMixin:
+    def set_tray_opacity(self, value):
+        value = max(50, min(100, int(value)))
+
+        self.settings.setValue("tray_opacity", value)
+
+        if not self.collapsed and self.panel is not None:
+            self.panel.update()
+
     def apply_theme(self):
         dark=self.theme=='dark' or (self.theme=='system' and QApplication.palette().color(QPalette.ColorRole.Window).lightness()<128)
         self.dark=dark
@@ -12,7 +20,14 @@ class ThemeMixin:
             int(colors.surface[i:i+2], 16)
             for i in (1, 3, 5)
         )
-        bg = f"rgba({rgb[0]},{rgb[1]},{rgb[2]},{Material.SURFACE_ALPHA})"
+        opacity = self.settings.value(
+            "tray_opacity", 90, type=int
+        )
+
+        opacity = max(50, min(100, opacity))
+        alpha = round(255 * opacity / 100)
+
+        bg = f"rgba({rgb[0]},{rgb[1]},{rgb[2]},{alpha})"
         fg = colors.foreground
         muted = colors.muted
         border = colors.border

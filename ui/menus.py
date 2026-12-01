@@ -164,6 +164,36 @@ def show_stack(tray):
         view._stack_animating = False
         return
 
+    expanding = tray.stack_open
+
+    stagger_keys = [
+        key for key in (after if expanding else before)
+        if is_image(key)
+        and (
+            key not in before if expanding
+            else key not in after
+        )
+    ]
+
+    if not expanding:
+        stagger_keys.reverse()
+
+    delays = {
+        key: min(
+            index * Timing.IMAGE_STAGGER,
+            Timing.IMAGE_STAGGER_CAP
+        )
+        for index, key in enumerate(stagger_keys)
+    }
+
+    max_delay = max(delays.values(), default=0)
+    total_duration = Timing.STACK + max_delay
+
+    curve = easing_curve(
+        Easing.SPATIAL if expanding
+        else Easing.CONTRACTION
+    )
+
     class StackOverlay(QWidget):
         def __init__(self):
             super().__init__(viewport)
@@ -177,12 +207,20 @@ def show_stack(tray):
             )
 
         def eventFilter(self, watched, event):
-            if event.type() in (
-                QEvent.Type.Resize,
+            kind = event.type()
+
+            if kind in (
                 QEvent.Type.Hide,
                 QEvent.Type.Close,
             ):
                 finish()
+
+            elif kind == QEvent.Type.Resize:
+                if watched is viewport:
+                    self.setGeometry(viewport.rect())
+                    self.update()
+                else:
+                    finish()
 
             return False
 
@@ -195,11 +233,22 @@ def show_stack(tray):
                 QPainter.RenderHint.SmoothPixmapTransform
             )
 
-            p = self.progress
+            elapsed = self.progress * total_duration
 
             for key in dict.fromkeys(
                 list(before) + list(after)
             ):
+                delay = delays.get(key, 0)
+
+                local = max(
+                    0.0, min(
+                        1.0,
+                        (elapsed - delay) / Timing.STACK
+                    )
+                )
+
+                p = curve.valueForProgress(local)
+
                 first = before.get(key)
                 last = after.get(key)
 
@@ -252,14 +301,13 @@ def show_stack(tray):
 
     animation = QVariantAnimation(view)
     view._stack_animation = animation
-    animation.setDuration(Timing.STACK)
+    animation.setDuration(total_duration)
     animation.setStartValue(0.0)
     animation.setEndValue(1.0)
+    from PySide6.QtCore import QEasingCurve
+
     animation.setEasingCurve(
-        easing_curve(
-            Easing.SPATIAL if tray.stack_open
-            else Easing.CONTRACTION
-        )
+        QEasingCurve.Type.Linear
     )
 
     def frame(value):
@@ -290,6 +338,7 @@ def show_stack(tray):
         overlay.deleteLater()
         animation.deleteLater()
 
+        view.layout_timer.start(0)
         viewport.update()
 
     animation.valueChanged.connect(frame)

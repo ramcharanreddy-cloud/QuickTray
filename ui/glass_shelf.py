@@ -67,6 +67,7 @@ def build(tray, layout):
 
                 if self.moving:
                     self.setDown(False)
+                    self.sync_motion()
                     from ui.motion import drag_motion
 
                     drag_motion(tray).track(
@@ -92,7 +93,7 @@ def build(tray, layout):
 
             if self.moving:
                 self.moving = False
-                self.setDown(False)
+                self.reset_interaction()
                 event.accept()
                 return
 
@@ -478,6 +479,12 @@ class OrbButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip("Expand QuickTray")
         self.setAccessibleName("Expand QuickTray")
+        self.setContextMenuPolicy(
+            Qt.ContextMenuPolicy.CustomContextMenu
+        )
+        self.customContextMenuRequested.connect(
+            lambda position: self.tray.orb_menu()
+        )
         self.setStyleSheet("background:transparent;border:0;")
         self.pixmap = logo().pixmap(32, 32)
 
@@ -486,6 +493,8 @@ class OrbButton(QPushButton):
         )
 
         self.visual_scale = 1.0
+        self._orb_press = None
+        self._orb_dragging = False
         self.scale_animation = QVariantAnimation(self)
         self.scale_animation.setEasingCurve(
             QEasingCurve.Type.OutCubic
@@ -499,7 +508,13 @@ class OrbButton(QPushButton):
         self.update()
 
     def animate_scale(self, target, duration=150):
+        from ui.motion import reduced_motion_enabled
+
         self.scale_animation.stop()
+
+        if reduced_motion_enabled():
+            self.update_scale(1.0)
+            return
         self.scale_animation.setStartValue(
             self.visual_scale
         )
@@ -531,7 +546,7 @@ class OrbButton(QPushButton):
 
         if (
             event.buttons() & Qt.MouseButton.LeftButton
-            and hasattr(self, "_orb_press")
+            and self._orb_press is not None
         ):
             cursor = event.globalPosition().toPoint()
             delta = cursor - self._orb_press
@@ -576,12 +591,46 @@ class OrbButton(QPushButton):
             )
 
             self._orb_dragging = False
+            self._orb_press = None
             self.animate_scale(1.0, 180)
             self.setDown(False)
             event.accept()
             return
 
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._orb_press = None
+            self._orb_dragging = False
+
         super().mouseReleaseEvent(event)
+
+    def reset_orb_interaction(self):
+        if getattr(self, "_orb_dragging", False):
+            from ui.motion import drag_motion
+            drag_motion(self.tray).cancel()
+
+        self._orb_press = None
+        self._orb_dragging = False
+        self.setDown(False)
+        self.scale_animation.stop()
+        self.update_scale(1.0)
+
+    def hideEvent(self, event):
+        self.reset_orb_interaction()
+        super().hideEvent(event)
+
+    def event(self, event):
+        from PySide6.QtCore import QEvent
+
+        result = super().event(event)
+
+        if hasattr(self, "scale_animation"):
+            if event.type() in (
+                QEvent.Type.WindowDeactivate,
+                QEvent.Type.UngrabMouse
+            ):
+                self.reset_orb_interaction()
+
+        return result
 
     def paintEvent(self, event):
         p = QPainter(self)

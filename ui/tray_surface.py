@@ -24,7 +24,7 @@ class SatinPanel(QWidget):
             getattr(self.tray, "dark", True),
             radius=Geometry.TRAY_RADIUS,
             level=Surface.STRUCTURAL,
-            opacity=0.90,
+            opacity=max(50, min(100, self.tray.settings.value("tray_opacity", 90, type=int))) / 100.0,
         )
 
         painter.end()
@@ -35,6 +35,7 @@ class FluidNavigation(QWidget):
         super().__init__(tray)
         self.tray = tray
         self.setObjectName("fluidNavigation")
+        self.hovered_button = None
 
         self.motion = MotionChannel(self, 0.0)
         self.motion.changed.connect(self.repaint_indicator)
@@ -69,35 +70,68 @@ class FluidNavigation(QWidget):
             reduced_motion_enabled()
         )
 
-        if not button.isEnabled():
+        if not button.isEnabled() or not button.isVisible():
             target = 0.0
         elif button.isDown():
             target = 1.0
-        elif button.underMouse():
+        elif self.hovered_button is button:
             target = 0.45
         else:
             target = 0.0
 
         channel.animate(target, duration)
 
+    def reset_feedback(self):
+        self.hovered_button = None
+
+        for button in getattr(self.tray, "nav_buttons", []):
+            button.setDown(False)
+
+        for channel in self.feedback:
+            channel.jump(0.0)
+
     def eventFilter(self, watched, event):
         buttons = getattr(self.tray, "nav_buttons", [])
 
         if watched in buttons:
             kind = event.type()
+            channel = self.feedback[buttons.index(watched)]
 
             if kind == QEvent.Type.Enter:
+                previous = self.hovered_button
+                self.hovered_button = watched
+
+                if previous is not None and previous is not watched:
+                    self.sync_feedback(previous, 140)
+
                 self.sync_feedback(watched, 120)
+
             elif kind == QEvent.Type.Leave:
-                channel = self.feedback[
-                    buttons.index(watched)
-                ]
+                if self.hovered_button is watched:
+                    self.hovered_button = None
+
                 channel.set_reduced_motion(
                     reduced_motion_enabled()
                 )
                 channel.animate(0.0, 140)
+
+            elif kind in (
+                QEvent.Type.Hide,
+                QEvent.Type.WindowDeactivate,
+                QEvent.Type.UngrabMouse
+            ):
+                self.reset_feedback()
+
             elif kind == QEvent.Type.EnabledChange:
-                self.sync_feedback(watched, 120)
+                if not watched.isEnabled():
+                    watched.setDown(False)
+
+                    if self.hovered_button is watched:
+                        self.hovered_button = None
+
+                    channel.jump(0.0)
+                else:
+                    self.sync_feedback(watched, 120)
 
         return super().eventFilter(watched, event)
 
@@ -115,9 +149,7 @@ class FluidNavigation(QWidget):
 
     def hideEvent(self, event):
         self.motion.jump(self.motion.target)
-
-        for channel in self.feedback:
-            channel.jump(0.0)
+        self.reset_feedback()
 
         super().hideEvent(event)
 

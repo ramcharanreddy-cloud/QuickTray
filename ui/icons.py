@@ -219,6 +219,14 @@ def _render_toolbar_icon(name, color, angle=0):
     elif name == "collapse":
         line(5,12,19,12)
 
+    elif name == "expand":
+        line(14,4,20,4)
+        line(20,4,20,10)
+        line(20,4,13,11)
+        line(4,14,4,20)
+        line(4,20,10,20)
+        line(4,20,11,13)
+
     elif name == "copied":
         line(4,12,9,17)
         line(9,17,20,6)

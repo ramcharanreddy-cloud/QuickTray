@@ -144,12 +144,17 @@ class ClipboardCardDelegate(QStyledItemDelegate):
         selected = bool(
             option.state & QStyle.StateFlag.State_Selected
         )
-        hovered = bool(
-            option.state & QStyle.StateFlag.State_MouseOver
+        hovered = (
+            view.hovered_card_key is not None
+            and view.hovered_card_key
+            == index.data(Qt.ItemDataRole.UserRole)
         )
         focused = bool(
             option.state & QStyle.StateFlag.State_HasFocus
         )
+
+        selected = selected and view.keyboard_navigation
+        focused = focused and view.keyboard_navigation
 
         key = index.data(Qt.ItemDataRole.UserRole)
 
@@ -573,6 +578,10 @@ class ClipboardView(QListWidget):
 
         self.action_channels = {}
         self.card_motion_channels = {}
+        self.hovered_card_key = None
+        self.keyboard_navigation = False
+        self._pressed_card_action = None
+        self._pressed_clear_search = False
         self.pressed_card_key = None
         self.pressed_action_key = None
         self.copied_key = None
@@ -918,9 +927,43 @@ class ClipboardView(QListWidget):
         self.pressed_action_key = None
         self.viewport().update()
 
-    def leaveEvent(self, event):
+    def reset_pointer_state(self):
+        self.hovered_card_key = None
+        self._pressed_card_action = None
+        self._pressed_clear_search = False
         self.release_card_motion()
+
+    def leaveEvent(self, event):
+        self.reset_pointer_state()
         super().leaveEvent(event)
+
+    def hideEvent(self, event):
+        self.reset_pointer_state()
+        super().hideEvent(event)
+
+    def focusOutEvent(self, event):
+        self.keyboard_navigation = False
+        self.reset_pointer_state()
+        super().focusOutEvent(event)
+
+    def keyPressEvent(self, event):
+        self.keyboard_navigation = True
+        self.viewport().update()
+        super().keyPressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        item = self.itemAt(event.position().toPoint())
+
+        key = (
+            item.data(Qt.ItemDataRole.UserRole)
+            if item is not None else None
+        )
+
+        if key != self.hovered_card_key:
+            self.hovered_card_key = key
+            self.viewport().update()
+
+        super().mouseMoveEvent(event)
 
     def action_visibility(self, key, visible):
         from ui.motion import MotionChannel
@@ -1003,7 +1046,54 @@ class ClipboardView(QListWidget):
     def hide_copied_feedback(self):
         self.copied_motion.animate(0.0, 160)
 
+    def animated_action_rects(self, item):
+        from PySide6.QtGui import QTransform
+
+        key = item.data(Qt.ItemDataRole.UserRole)
+        rect = QRectF(self.visualItemRect(item))
+        center = rect.center()
+
+        def motion_value(name):
+            channel = self.card_motion_channels.get(
+                (key, name)
+            )
+            return channel.value if channel else 0.0
+
+        lift = motion_value("lift")
+        press = motion_value("press")
+        arrival = self.transition_value(key, "arrival")
+        movement = self.transition_value(key, "move")
+        offset = self.transition_offsets.get(key)
+
+        transform = QTransform()
+
+        if offset is not None:
+            transform.translate(
+                offset.x() * (1.0 - movement),
+                offset.y() * (1.0 - movement)
+            )
+
+        transform.translate(
+            center.x(),
+            center.y() - 3.0 * lift
+            + 7.0 * (1.0 - arrival)
+        )
+
+        scale = (
+            (1.0 - 0.03 * press)
+            * (0.94 + 0.06 * arrival)
+        )
+
+        transform.scale(scale, scale)
+        transform.translate(-center.x(), -center.y())
+
+        return {
+            name: transform.mapRect(target)
+            for name, target in card_action_rects(rect).items()
+        }
+
     def mousePressEvent(self, event):
+        self.keyboard_navigation = False
         self.release_card_motion()
         self._pressed_card_action = None
 
@@ -1012,8 +1102,14 @@ class ClipboardView(QListWidget):
             item = self.itemAt(pos)
 
             if item is not None:
-                actions = card_action_rects(
-                    self.visualItemRect(item)
+                key = item.data(Qt.ItemDataRole.UserRole)
+                channel = self.action_channels.get(key)
+
+                actions = (
+                    self.animated_action_rects(item)
+                    if channel is not None
+                    and channel.value > 0.1
+                    else {}
                 )
 
                 for name, rect in actions.items():
@@ -1055,12 +1151,13 @@ class ClipboardView(QListWidget):
                     Qt.ItemDataRole.UserRole
                 )
 
-                target = card_action_rects(
-                    self.visualItemRect(item)
+                target = self.animated_action_rects(
+                    item
                 ).get(name)
 
                 if (
-                    current_key == key
+                    event.button() == Qt.MouseButton.LeftButton
+                    and current_key == key
                     and target is not None
                     and target.contains(event.position())
                 ):
@@ -1418,6 +1515,16 @@ class ClipboardView(QListWidget):
             painter.end()
 
     def eventFilter(self, watched, event):
+        if watched is self.viewport() and hasattr(
+            self, "hovered_card_key"
+        ):
+            if event.type() in (
+                QEvent.Type.Leave,
+                QEvent.Type.Hide,
+                QEvent.Type.UngrabMouse
+            ):
+                self.reset_pointer_state()
+
         if hasattr(self, "scrollbar_motion"):
             if watched in (
                 self.horizontalScrollBar(),
@@ -1432,18 +1539,39 @@ class ClipboardView(QListWidget):
                 elif event.type() == QEvent.Type.Leave:
                     self.scrollbar_timer.start()
 
-        if (
-            watched is self.viewport()
-            and event.type() == QEvent.Type.MouseButtonRelease
-            and self.empty_state == "search"
-            and self.pending_empty_state == "search"
-            and self.count() == 0
-            and event.button() == Qt.MouseButton.LeftButton
-            and self.empty_clear_rect.contains(event.position())
-        ):
-            self.tray.clipboard_search.clear()
-            self.tray.clipboard_search.setFocus()
-            return True
+        if watched is self.viewport():
+            if event.type() == QEvent.Type.MouseButtonPress:
+                self._pressed_clear_search = (
+                    self.empty_state == "search"
+                    and self.pending_empty_state == "search"
+                    and self.count() == 0
+                    and event.button() == Qt.MouseButton.LeftButton
+                    and self.empty_clear_rect.contains(
+                        event.position()
+                    )
+                )
+
+                if self._pressed_clear_search:
+                    return True
+
+            elif event.type() == QEvent.Type.MouseButtonRelease:
+                pressed = self._pressed_clear_search
+                self._pressed_clear_search = False
+
+                if pressed:
+                    if (
+                        self.empty_state == "search"
+                        and self.pending_empty_state == "search"
+                        and self.count() == 0
+                        and event.button() == Qt.MouseButton.LeftButton
+                        and self.empty_clear_rect.contains(
+                            event.position()
+                        )
+                    ):
+                        self.tray.clipboard_search.clear()
+                        self.tray.clipboard_search.setFocus()
+
+                    return True
 
         if (
             watched is self.viewport()

@@ -408,16 +408,18 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
             self.clipboard_history.toggle_pause()
             sync_capture_button()
 
-        def clear_history():
+        def clear_history(parent=None):
             if Dialogs.question(
-                self,
+                parent if parent is not None else self,
                 "QuickTray",
                 "Clear all clipboard history?"
             ) == Dialogs.StandardButton.Yes:
                 self.clipboard_history.clear()
 
         self.clipboard_pause.clicked.connect(toggle_capture)
-        self.clipboard_clear.clicked.connect(clear_history)
+        self.clipboard_clear.clicked.connect(
+            lambda checked=False: clear_history()
+        )
         self.clear_clipboard_history = clear_history
 
         self.clipboard_clear.setToolTip(
@@ -498,6 +500,10 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         )
 
     def switch_tab(self, index):
+        if index == self.content_stack.currentIndex():
+            self.nav_buttons[index].setChecked(True)
+            return
+
         if self.files.dragging:
             self.nav_buttons[
                 self.content_stack.currentIndex()
@@ -783,6 +789,21 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         item = self.clipboard_list.itemAt(pos)
 
         if item is None:
+            menu = QMenu(self)
+            clear = menu.addAction(
+                "Clear clipboard history"
+            )
+            clear.setEnabled(
+                bool(self.clipboard_history.entries)
+            )
+
+            action = menu.exec(
+                self.clipboard_list.viewport().mapToGlobal(pos)
+            )
+
+            if action == clear:
+                self.clear_clipboard_history()
+
             return
 
         key = item.data(Qt.ItemDataRole.UserRole)
@@ -807,11 +828,21 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         menu.addSeparator()
         delete = menu.addAction("Delete entry")
 
+        menu.addSeparator()
+
+        clear = menu.addAction(
+            "Clear clipboard history"
+        )
+
         action = menu.exec(
             self.clipboard_list.viewport().mapToGlobal(pos)
         )
 
         if action is None:
+            return
+
+        if action == clear:
+            self.clear_clipboard_history()
             return
 
         entry = next(
@@ -1031,19 +1062,30 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
 
     def bubble_menu(self):
+        self._quicktray_menu(False)
+
+    def orb_menu(self):
+        if self.collapsed:
+            self._quicktray_menu(True)
+
+    def _quicktray_menu(self, orb=False):
         from PySide6.QtCore import QPoint, QPointF
         from PySide6.QtGui import QPixmap, QIcon, QPainter, QPen, QColor
         from PySide6.QtWidgets import QApplication, QMenu
 
+        from ui.design import palette
+
         dark = self.dark
-        bg = "#27282c" if dark else "#f8f8f9"
-        fg = "#f5f5fa" if dark else "#22222b"
-        border = "#48494f" if dark else "#d9dae0"
-        hover = "#37383c" if dark else "#eceef2"
-        icon_color = "#b6b7be" if dark else "#60636b"
+        colors = palette(dark)
+
+        bg = colors.menu
+        fg = colors.foreground
+        border = colors.border
+        hover = colors.hover
+        icon_color = colors.muted
 
         menu = QMenu(self)
-        menu.setMinimumWidth(170)
+        menu.setMinimumWidth(200)
         menu.setWindowOpacity(1.0)
 
         menu.setStyleSheet(f"""
@@ -1051,23 +1093,39 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
                 background: {bg};
                 color: {fg};
                 border: 1px solid {border};
-                border-radius: 9px;
-                padding: 4px;
-                font-family: "Segoe UI";
+                border-radius: 8px;
+                padding: 6px;
+                font-family: "Segoe UI Variable", "Segoe UI";
                 font-size: 12px;
+                font-weight: 400;
             }}
+
             QMenu::item {{
                 background: transparent;
-                padding: 8px 12px 8px 32px;
-                margin: 1px;
-                border-radius: 5px;
+                padding: 7px 12px 7px 34px;
+                min-height: 18px;
+                margin: 1px 0;
+                border-radius: 7px;
             }}
+
             QMenu::item:selected {{
                 background: {hover};
                 color: {fg};
             }}
+
+            QMenu::item:disabled {{
+                color: {icon_color};
+                background: transparent;
+            }}
+
             QMenu::icon {{
-                left: 9px;
+                left: 10px;
+            }}
+
+            QMenu::separator {{
+                height: 1px;
+                background: {border};
+                margin: 5px 8px;
             }}
         """)
 
@@ -1081,31 +1139,30 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
             return toolbar_icon(name, icon_color)
 
+        expand = None
+        hide = None
+        refresh = None
+
+        if orb:
+            expand = menu.addAction(
+                make_icon("expand"), "Expand tray"
+            )
+
         settings = menu.addAction(
             make_icon("settings"), "Settings"
         )
-        hide = menu.addAction(
-            make_icon("hide"), "Hide QuickTray"
-        )
 
-        refresh = menu.addAction(
-            make_icon("refresh"), "Refresh files"
-        )
-        refresh.setEnabled(
-            self.content_stack.currentIndex() == 0
-        )
-
-        clear_history_action = None
-
-        if self.content_stack.currentIndex() == 1:
-            clear_history_action = menu.addAction(
-                make_icon("remove"),
-                "Clear clipboard history"
+        if orb:
+            hide = menu.addAction(
+                make_icon("hide"), "Hide QuickTray"
             )
-
-        collapse = menu.addAction(
-            make_icon("collapse"), "Collapse tray"
-        )
+        else:
+            refresh = menu.addAction(
+                make_icon("refresh"), "Refresh files"
+            )
+            refresh.setEnabled(
+                self.content_stack.currentIndex() == 0
+            )
 
         menu.addSeparator()
 
@@ -1114,7 +1171,10 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         )
 
         # Use the monitor containing the menu button.
-        button = self.buttons["settings"]
+        button = (
+            self.orb if orb
+            else self.buttons["settings"]
+        )
         anchor = button.mapToGlobal(
             button.rect().center()
         )
@@ -1131,7 +1191,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         menu.ensurePolished()
         size = menu.sizeHint()
 
-        mw = max(170, size.width())
+        mw = max(200, size.width())
         mh = size.height()
         gap = 6
 
@@ -1214,19 +1274,17 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
         action = menu.exec(QPoint(x, y))
 
+        if action is None:
+            return
+
         if action == settings:
             self.options()
+        elif action == expand:
+            self.toggle_collapse()
         elif action == hide:
             self.hide_animated()
         elif action == refresh:
             self.manual_refresh()
-        elif (
-            clear_history_action is not None
-            and action == clear_history_action
-        ):
-            self.clipboard_clear.click()
-        elif action == collapse:
-            self.toggle_collapse()
         elif action == exit_action:
             self.exit_app()
 

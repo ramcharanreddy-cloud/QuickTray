@@ -172,7 +172,14 @@ def animate_orb_transition(tray, change):
                     "#232427" if dark else "#f8f8f9"
                 )
                 bg.setAlpha(
-                    int(204 * (1.0 - max(
+                    int(mix(
+                        204,
+                        round(255 * max(50, min(
+                            100, tray.settings.value(
+                                "tray_opacity", 90, type=int
+                            )
+                        )) / 100)
+                    ) * (1.0 - max(
                         content_alpha, orb_alpha
                     )))
                 )
