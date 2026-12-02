@@ -20,6 +20,7 @@ Version-matched upstream archives have been collected:
 
 - qtbase-everywhere-src-6.12.0.tar.xz
 - qtsvg-everywhere-src-6.12.0.tar.xz
+- qtimageformats-everywhere-src-6.12.0.tar.xz
 - pyside-setup-everywhere-src-6.12.0.tar.xz
 
 Upstream repositories:
