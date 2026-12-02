@@ -5,8 +5,8 @@
   <p>A lightweight floating file tray for Windows. Keep screenshots, downloads and recent files within reach without interrupting your workflow.</p>
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square" />
   <img alt="PySide6" src="https://img.shields.io/badge/UI-PySide6-41CD52?style=flat-square" />
-  <img alt="Installer" src="https://img.shields.io/badge/distribution-installer-805AD5?style=flat-square" />
-  <p><a href="../../releases"><strong>Download QuickTray</strong></a> · <a href="#getting-started">Getting started</a> · <a href="#development">Build from source</a></p>
+  <img alt="Portable" src="https://img.shields.io/badge/distribution-portable-805AD5?style=flat-square" />
+  <p><a href="../../releases"><strong>Releases</strong></a> · <a href="#getting-started">Getting started</a> · <a href="#development">Build from source</a></p>
 </div>
 
 ## Overview
@@ -31,20 +31,35 @@ QuickTray brings recent local files into a compact floating workspace. Drag a sc
 
 ## Getting started
 
-1. Download QuickTray-Setup.exe from the releases page when available.
-2. Scan the installer with your antivirus and run it.
-3. Follow the installation instructions.
-4. Launch QuickTray from the Start menu.
-5. Press **Ctrl + Shift + Space** to show or hide the tray.
+### Portable edition
 
-No separate Python installation is required.
+The portable edition is the primary planned distribution.
 
-The release candidate has been tested on Windows 11.
-Compatibility across other Windows versions and architectures
-has not been independently established.
+1. Download QuickTray.exe when publicly available.
+2. Verify its published checksum.
+3. Launch QuickTray.exe directly.
+4. Press **Ctrl + Shift + Space** to show or hide the tray.
 
-The installer is unsigned. Investigate Windows security warnings
-rather than disabling protection.
+- Executable size: approximately 29.57 MiB.
+- No installation or additional dependency downloads.
+- Additional temporary storage is required during execution.
+
+See [Portable Edition](PORTABLE.md).
+
+### Online installer
+
+The alternative online installer downloads a private
+Python and Qt runtime during installation.
+
+See [Online Installation](ONLINE_INSTALLATION.md).
+
+No separate Python installation is required for either edition.
+
+QuickTray has been locally tested on Windows 11 x64.
+The online installer has also passed Windows Sandbox testing.
+
+The executables are unsigned. Investigate Windows security
+warnings rather than disabling protection.
 
 ## Everyday controls
 
@@ -76,12 +91,12 @@ py -m pip install -r requirements.txt
 py quicktray.py
 ```
 
-Build the portable distribution with `python -m PyInstaller --noconfirm --clean QuickTray.spec` using PyInstaller 6.22.3 and Python 3.14.6. See [contributing](CONTRIBUTING.md).
+Build the portable distribution with `python -m PyInstaller --noconfirm --clean --distpath dist/portable --workpath build/portable QuickTray-Portable.spec` using PyInstaller 6.22.3 and Python 3.14.6. See [contributing](CONTRIBUTING.md).
 
 ## Project status
 
-QuickTray v1.1.0 is a release candidate undergoing final
-distribution and licensing preparation.
+QuickTray v1.1.0 development is complete. Public binary
+distribution remains pending licensing verification.
 
 QuickTray application code is MIT-licensed.
 Bundled dependencies retain their respective licences.

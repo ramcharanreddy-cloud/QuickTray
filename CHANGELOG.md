@@ -26,6 +26,17 @@
 - Optimized bundled package size.
 - Added a per-user Windows installer.
 
+### Distribution
+- Added a single-file portable edition.
+- Optimized portable executable to approximately 29.57 MiB.
+- Added an alternative online installer.
+- Added automatic dependency downloads with checksum validation.
+- Added an isolated Python and Qt runtime.
+- Added automated installer payload preparation.
+- Verified online installation and uninstallation in Windows Sandbox.
+- Passed all eight local portable functionality checks.
+- Added dedicated portable and online installation documentation.
+
 ## 1.0.0 — Initial portable release (planned)
 
 - Floating Glass Shelf and Floating Island layouts.
