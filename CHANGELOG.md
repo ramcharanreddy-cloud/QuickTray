@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0 - Release candidate
+
+### Added
+- Clipboard history with text and image support.
+- Clipboard search, pinning and pause controls.
+- File and clipboard notification badges.
+- Redesigned settings experience.
+
+### Improved
+- Fluid toolbar and navigation.
+- Tray and Orb interactions.
+- Image stacking and adaptive layouts.
+- Animation consistency and reduced-motion support.
+- Recent file selection efficiency.
+- Clipboard preview and thumbnail caching.
+
+### Maintenance
+- Modular settings components.
+- Source code cleanup.
+- Updated architecture and build documentation.
+- Unified application confirmation and information dialogs.
+- Stabilized Windows dialog rendering.
+- Restored startup handling and single-instance protection.
+- Optimized bundled package size.
+- Added a per-user Windows installer.
+
 ## 1.0.0 — Initial portable release (planned)
 
 - Floating Glass Shelf and Floating Island layouts.

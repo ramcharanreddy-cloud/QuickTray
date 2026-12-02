@@ -26,6 +26,7 @@ excluded_files = {
     'qt6qmlworkerscript.dll',
     'qt6quick.dll',
     'qt6opengl.dll',
+    'opengl32sw.dll',
 }
 
 a.binaries = [
