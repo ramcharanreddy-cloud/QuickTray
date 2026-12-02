@@ -7,15 +7,13 @@ Bundled components retain their own licences and copyright notices.
 
 | Component | Version | Licence |
 |---|---|---|
-| Qt Core, Gui, Widgets, Network, SVG and plugins | 6.12.0 | Applicable LGPLv3 and third-party terms |
+| Qt Core, Gui, Widgets, Network, SVG, translations and plugins | 6.12.0 | Applicable LGPLv3 and third-party terms |
 | PySide6 | 6.12.0 | LGPLv3 option |
 | Shiboken6 | 6.12.0 | LGPLv3 option |
 | Python | 3.14.6 | PSF and third-party terms |
 | PyInstaller | 6.22.3 | GPL with distribution exception |
 | OpenSSL | 3.5.7 | Apache 2.0 |
 | libffi | Unverified | MIT-style |
-| Microsoft Visual C++ runtime | 14.42.34438.0 / 14.44.35211.0 | Microsoft redistribution terms |
-| Universal CRT | 10.0.26100.2454 | Microsoft redistribution terms |
 
 ## Licence files
 
@@ -24,12 +22,21 @@ and upstream attribution material.
 
 No commercial Qt licence is asserted.
 
+## Windows runtime prerequisite
+
+The revised installer excludes Microsoft runtime and
+Windows API-set DLLs matching the installer exclusion rules.
+
+Microsoft Visual C++ v14 x64 Redistributable is a
+separate prerequisite.
+
 ## Distribution status
 
-Applicable embedded third-party notices, exact corresponding
-library source, remaining bundled component notices and
-Microsoft redistribution permissions require final verification
-before public binary distribution.
+Version-matched sources and collected licensing materials
+are documented in SOURCE_CODE.md.
+
+Exact corresponding-source coverage and applicable
+third-party notice completeness remain subject to verification.
 
 ## References
 

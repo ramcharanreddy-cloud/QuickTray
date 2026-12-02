@@ -22,6 +22,7 @@ Version-matched upstream archives have been collected:
 - qtsvg-everywhere-src-6.12.0.tar.xz
 - qtimageformats-everywhere-src-6.12.0.tar.xz
 - pyside-setup-everywhere-src-6.12.0.tar.xz
+- qttranslations-everywhere-src-6.12.0.tar.xz
 
 Upstream repositories:
 
@@ -81,3 +82,18 @@ https://code.qt.io/cgit/pyside/pyside-setup.git/
 
 Build instructions:
 https://doc.qt.io/qtforpython-6/building_from_source/index.html
+
+## Upstream source download locations
+
+Qt 6.12.0 source archives:
+https://download.qt.io/archive/qt/6.12/6.12.0/submodules/
+
+PySide6 and Shiboken6:
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+
+Matching binding source tag: v6.12.0.
+
+See docs/BUILD.md for application and installer build instructions.
+
+These are version-matched upstream source references.
+Exact corresponding-source coverage remains subject to verification.

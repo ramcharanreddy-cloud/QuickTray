@@ -27,15 +27,13 @@
 - Added a per-user Windows installer.
 
 ### Distribution
-- Added a single-file portable edition.
-- Optimized portable executable to approximately 29.57 MiB.
-- Added an alternative online installer.
-- Added automatic dependency downloads with checksum validation.
-- Added an isolated Python and Qt runtime.
-- Added automated installer payload preparation.
-- Verified online installation and uninstallation in Windows Sandbox.
-- Passed all eight local portable functionality checks.
-- Added dedicated portable and online installation documentation.
+- Selected the offline Windows installer.
+- Excluded selected Microsoft runtime and API-set DLLs.
+- Documented the separate runtime prerequisite.
+- Revised installer size: approximately 21.60 MiB.
+- Preserved alternative distributions in Git history.
+- Removed obsolete distribution files and unrelated upstream examples.
+- Updated build and source availability documentation.
 
 ## 1.0.0 — Initial portable release (planned)
 
