@@ -375,22 +375,7 @@ class SettingsMixin:
             return control
 
         def confirm(title, text):
-            box = QMessageBox(dialog)
-            box.setWindowTitle(title)
-            box.setTextFormat(Qt.TextFormat.PlainText)
-            box.setText(text)
-            box.setIcon(QMessageBox.Icon.Question)
-            box.setStandardButtons(
-                QMessageBox.StandardButton.Yes |
-                QMessageBox.StandardButton.No
-            )
-            box.setDefaultButton(
-                QMessageBox.StandardButton.No
-            )
-            return (
-                box.exec() ==
-                QMessageBox.StandardButton.Yes
-            )
+            return Dialogs.question(dialog, title, text) == QMessageBox.StandardButton.Yes
 
         def change_startup(enabled):
             try:
@@ -430,7 +415,7 @@ class SettingsMixin:
                 )
                 startup_switch.blockSignals(previous)
                 startup_switch.update()
-                QMessageBox.warning(
+                Dialogs.warning(
                     dialog, "QuickTray", str(exc)
                 )
 

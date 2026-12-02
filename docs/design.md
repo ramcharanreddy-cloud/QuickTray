@@ -149,3 +149,25 @@ This guide consolidates the recorded approved specifications and separates illus
 - Bulk clearing requires confirmation.
 - Settings uses the existing destructive button style.
 - No additional toolbar button or More menu action.
+
+
+## Soft Surface message dialogs
+
+Approved: 360 logical px standard, 300 compact where possible, adaptive height; 40 px tinted semantic tile, 23 px icon, 16 px padding, 12 px gap, 72 x 32 px buttons, 7 px radius, tinted footer. Yes/No with No default; OK for other messages. System/light/dark themes, native pickers unchanged. Entrance 220 ms, content fade 180 ms, glare 450 ms, exit 160 ms; reduced motion disables decorative animation. Native title bar retained in initial implementation; scale, translation, press animation and watched-folder styling remain pending verification and implementation.
+
+### Dialog refinement implementation
+
+Custom frameless message header, rounded mask, 8 px entrance/exit translation, animated button press/release, watched-folder accent and reduced-motion switch behavior implemented pending Windows validation. Full window scale animation remains deferred to avoid reflow. Native pickers and settings layout retained.
+
+### Final dialog rendering implementation
+
+- Soft Surface dialogs use a stationary, fully opaque window.
+- Entrance and exit transitions animate internal message content.
+- Native window opacity and translation animations are disabled
+  to prevent Windows rendering flicker.
+- Rounded corners, custom title bar, semantic icons, Glare Hover
+  and button press feedback are retained.
+- Parent window flags remain unchanged during Soft Surface dialogs.
+- Reduced-motion support and native file pickers are preserved.
+- Opening and button-click flicker fixes passed user runtime verification.
+- Full-window scaling remains deferred.

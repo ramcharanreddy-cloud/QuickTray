@@ -1511,7 +1511,8 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         muted = "#a5a5ad" if dark else "#686872"
         border = "#414247" if dark else "#d9dae0"
         hover = "#37383c" if dark else "#eceef2"
-        blue = "#60A5FA"
+        blue = "#9980f6" if dark else "#5842e1"
+        from ui.motion import reduced_motion_enabled
 
         class FolderSwitch(QAbstractButton):
             def __init__(self, enabled):
@@ -1537,6 +1538,9 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
 
             def animate(self, checked):
                 self.motion.stop()
+                if reduced_motion_enabled():
+                    self.move_thumb(float(checked))
+                    return
                 self.motion.setStartValue(self.position)
                 self.motion.setEndValue(float(checked))
                 self.motion.start()
@@ -1674,6 +1678,7 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         dialog.setWindowTitle("QuickTray")
         dialog.setWindowIcon(self.windowIcon())
         dialog.setMinimumSize(480, 300)
+        dialog.resize(580, 460)
 
         dialog.setStyleSheet(f"""
             QDialog#watchManager {{
@@ -2099,7 +2104,6 @@ class Tray(QWidget, ThemeMixin, SettingsMixin):
         populate()
 
         Dialogs.prepare(dialog, self)
-        dialog.resize(580, 460)
         Dialogs.execute(dialog, self)
 
     def add_folder(self, parent=None):

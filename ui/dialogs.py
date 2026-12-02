@@ -1,3 +1,4 @@
+from ui.soft_surface_dialog import SoftSurfaceDialog
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QFileDialog, QMessageBox
@@ -16,6 +17,9 @@ class Dialogs:
             Qt.WindowType.WindowCloseButtonHint |
             Qt.WindowType.WindowStaysOnTopHint
         )
+
+        if isinstance(dialog, SoftSurfaceDialog):
+            dialog.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
 
         dialog.setWindowModality(
             Qt.WindowModality.ApplicationModal
@@ -38,13 +42,7 @@ class Dialogs:
 
     @staticmethod
     def message(parent, title, text, icon, buttons, default):
-        dialog = QMessageBox(parent)
-        dialog.setWindowTitle(title)
-        dialog.setTextFormat(Qt.TextFormat.PlainText)
-        dialog.setText(text)
-        dialog.setIcon(icon)
-        dialog.setStandardButtons(buttons)
-        dialog.setDefaultButton(default)
+        dialog = SoftSurfaceDialog(parent, title, text, icon, buttons, default)
 
         Dialogs.prepare(dialog, parent)
 
@@ -52,6 +50,9 @@ class Dialogs:
 
     @staticmethod
     def execute(dialog, parent):
+        if isinstance(dialog, SoftSurfaceDialog):
+            return dialog.exec()
+
         if parent is None:
             return dialog.exec()
 
