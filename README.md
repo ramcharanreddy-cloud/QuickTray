@@ -5,8 +5,8 @@
   <p>A lightweight floating file tray for Windows. Keep screenshots, downloads and recent files within reach without interrupting your workflow.</p>
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square" />
   <img alt="PySide6" src="https://img.shields.io/badge/UI-PySide6-41CD52?style=flat-square" />
-  <img alt="Portable" src="https://img.shields.io/badge/distribution-portable-805AD5?style=flat-square" />
-  <p><a href="../../releases/latest"><strong>Download QuickTray</strong></a> · <a href="#getting-started">Getting started</a> · <a href="docs/BUILD.md">Build from source</a></p>
+  <img alt="Installer" src="https://img.shields.io/badge/distribution-installer-805AD5?style=flat-square" />
+  <p><a href="../../releases"><strong>Download QuickTray</strong></a> · <a href="#getting-started">Getting started</a> · <a href="#development">Build from source</a></p>
 </div>
 
 ## Overview
@@ -18,7 +18,10 @@ QuickTray brings recent local files into a compact floating workspace. Drag a sc
 | Feature | Description |
 | --- | --- |
 | Floating Glass Shelf | Compact file grid with quick controls. |
-| Floating Island | Collapsible interface with animated transitions. |
+| Floating Orb | Compact collapsible interface with animated transitions. |
+| Clipboard history | Text and image history with search, pinning and pause controls. |
+| Notifications | File and clipboard notification badges. |
+| Motion | Refined animations and reduced-motion support. |
 | Drag and drop | Drag supported files into compatible applications. |
 | Recent files | Background refresh of watched folders, with image thumbnails. |
 | Image stack | Filter the tray to images using the three-dot menu. |
@@ -28,24 +31,37 @@ QuickTray brings recent local files into a compact floating workspace. Drag a sc
 
 ## Getting started
 
-1. Download `QuickTray.exe` from the [latest release](../../releases/latest).
-2. Save it in a folder you control and scan it with your antivirus.
-3. Launch it. No separate Python installation is required for the bundled executable.
-4. Press **Ctrl + Shift + Space** to show or hide the tray. The notification-area icon provides an alternative.
+1. Download QuickTray-Setup.exe from the releases page when available.
+2. Scan the installer with your antivirus and run it.
+3. Follow the installation instructions.
+4. Launch QuickTray from the Start menu.
+5. Press **Ctrl + Shift + Space** to show or hide the tray.
 
-The initial release is intended for Windows. Compatibility across Windows versions and architectures has not been independently established. Unsigned builds may trigger Windows security warnings; investigate warnings rather than disabling protection.
+No separate Python installation is required.
+
+The release candidate has been tested on Windows 11.
+Compatibility across other Windows versions and architectures
+has not been independently established.
+
+The installer is unsigned. Investigate Windows security warnings
+rather than disabling protection.
 
 ## Everyday controls
 
 | Action | Control |
-| --- | --- |
+|---|---|
 | Show / hide | Ctrl + Shift + Space or system tray icon |
+| Collapse to Orb | Click the QuickTray logo |
+| Expand tray | Click the Orb |
+| Switch workspace | Files / Clipboard navigation |
 | Add watched folder | Plus button |
-| Refresh | Refresh button |
-| Settings / image stack | Three-dot menu |
+| Search clipboard | Clipboard search |
+| Pause clipboard history | Pause control |
+| Refresh files | Three-dot menu |
+| Settings | Three-dot menu |
 | Open file | Double-click, then confirm |
 | Copy / pin / reveal | Right-click file |
-| Exit | System tray menu or Settings |
+| Exit | Three-dot menu or system tray menu |
 
 ## Privacy and file handling
 
@@ -60,8 +76,17 @@ py -m pip install -r requirements.txt
 py quicktray.py
 ```
 
-See [build instructions](docs/BUILD.md), [architecture](docs/ARCHITECTURE.md) and [contributing](CONTRIBUTING.md).
+Build the portable distribution with `python -m PyInstaller --noconfirm --clean QuickTray.spec` using PyInstaller 6.22.3 and Python 3.14.6. See [contributing](CONTRIBUTING.md).
 
 ## Project status
 
-Initial portable release preparation. See [changelog](CHANGELOG.md). Licensing terms are pending the repository owner's decision; public visibility alone does not grant reuse rights.
+QuickTray v1.1.0 is a release candidate undergoing final
+distribution and licensing preparation.
+
+QuickTray application code is MIT-licensed.
+Bundled dependencies retain their respective licences.
+
+See [changelog](CHANGELOG.md),
+[third-party notices](THIRD_PARTY_NOTICES.md),
+[source availability](SOURCE_CODE.md)
+and [privacy](PRIVACY.md).

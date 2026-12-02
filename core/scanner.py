@@ -1,7 +1,11 @@
+from heapq import nlargest
 from pathlib import Path
-from PySide6.QtCore import QObject, Signal, Slot, QSize, Qt
+
+from PySide6.QtCore import QObject, QSize, Qt, Signal, Slot
 from PySide6.QtGui import QImageReader
+
 from core.security import local_path, safe_file
+
 
 class ScanWorker(QObject):
     finished = Signal(object)
@@ -23,7 +27,13 @@ class ScanWorker(QObject):
                     except OSError: pass
             except OSError: pass
         pinned=[(p,found.get(p,0)) for p in favourites if safe_file(p)]
-        recent=pinned+sorted([(p,t) for p,t in found.items() if p not in favourites],key=lambda x:(x[1],x[0]),reverse=True)[:30]
+        favourite_paths = set(favourites)
+        recent = pinned + nlargest(
+            30,
+            ((p, t) for p, t in found.items()
+             if p not in favourite_paths),
+            key=lambda x: (x[1], x[0])
+        )
         images={}
         for path,stamp in recent:
             if previous.get(path)==stamp: continue
@@ -36,10 +46,13 @@ class ScanWorker(QObject):
                         img=reader.read()
                         if not img.isNull(): images[path]=img
             except OSError: pass
-        return recent,images
+        return recent,images,tuple(found)
     @Slot(object)
     def run(self, request):
         folders,favourites,previous=request
         try: result=self.scan(folders,favourites,previous)
-        except Exception: result=None
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            result = None
         self.finished.emit((folders,favourites,result))
