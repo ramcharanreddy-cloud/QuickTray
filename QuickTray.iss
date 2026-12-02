@@ -18,7 +18,7 @@ Source: "PRIVACY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SOURCE_CODE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
-Source: "dist\QuickTray\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "MSVCP*.dll,VCRUNTIME*.dll,ucrtbase.dll,api-ms-win-*.dll"
+Source: "dist\QuickTray\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "ucrtbase.dll,api-ms-win-*.dll"
 [Icons]
 Name: "{group}\QuickTray"; Filename: "{app}\QuickTray.exe"
 [Run]

@@ -71,13 +71,19 @@ libraries or reverse engineering for debugging such modifications.
 
 Compatibility with arbitrary modified libraries is not guaranteed.
 
-## Windows runtime prerequisite
+## Windows runtime deployment
 
-QuickTray requires the Microsoft Visual C++ v14 x64
-Redistributable to be installed separately.
+The tested offline installer includes application-local
+Microsoft Visual C++ v14 runtime DLLs.
 
-Official Microsoft download information:
-https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
+No separate runtime installation was required during
+offline Windows Sandbox testing.
 
-The installer excludes Microsoft runtime and Windows
-API-set DLLs and relies on the installed system runtime.
+Universal C Runtime and Windows API-set DLLs are excluded.
+QuickTray relies on the corresponding Windows system components.
+
+Microsoft runtime redistribution information:
+https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+
+Applicable redistribution permissions remain subject to
+verification before public binary distribution.

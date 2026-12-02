@@ -35,21 +35,19 @@ QuickTray brings recent local files into a compact floating workspace. Drag a sc
 
 1. Download QuickTray-Setup.exe from GitHub Releases when available.
 2. Verify its published SHA256 checksum.
-3. Ensure Microsoft Visual C++ v14 x64 Redistributable is installed.
-4. Run the installer.
-5. Launch QuickTray from the Start menu.
-6. Press **Ctrl + Shift + Space** to show or hide the tray.
+3. Run the installer.
+4. Launch QuickTray from the Start menu.
+5. Press **Ctrl + Shift + Space** to show or hide the tray.
 
-- Installer size: approximately 21.60 MiB.
+- Single offline installer.
 - Per-user installation.
 - No separate Python installation required.
+- Required Visual C++ runtime DLLs included.
 - No dependency downloads by the installer.
 
-Microsoft runtime prerequisite:
-https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
-
 Locally tested on Windows 11 x64.
-Clean-machine testing of the revised installer remains pending.
+The bundled-runtime installer passed all eight functional
+checks in Windows Sandbox with networking disabled.
 
 The installer is unsigned. Investigate security warnings rather than disabling protection.
 

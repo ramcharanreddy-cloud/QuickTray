@@ -52,8 +52,17 @@ Expected output:
 
     installer/revised/QuickTray-Setup.exe
 
-Microsoft Visual C++ v14 x64 Redistributable
-is a separate prerequisite.
+The offline installer includes application-local
+Microsoft Visual C++ v14 runtime DLLs from the build output.
+
+Universal C Runtime and Windows API-set DLLs are excluded.
+
+The bundled-runtime installer passed all eight functional
+checks in Windows Sandbox with networking disabled.
+No separate runtime installation was required.
+
+Verify applicable Microsoft redistribution permissions
+before public binary distribution.
 
 ## Release checksum
 

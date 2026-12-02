@@ -28,9 +28,12 @@
 
 ### Distribution
 - Selected the offline Windows installer.
-- Excluded selected Microsoft runtime and API-set DLLs.
-- Documented the separate runtime prerequisite.
-- Revised installer size: approximately 21.60 MiB.
+- Bundled application-local Microsoft Visual C++ runtime DLLs.
+- Excluded Universal C Runtime and Windows API-set DLLs.
+- Removed the separate runtime installation requirement.
+- Passed all eight offline Windows Sandbox checks:
+  installation, startup, global shortcut, Tray and Orb,
+  drag-and-drop, clipboard history, settings and uninstallation.
 - Preserved alternative distributions in Git history.
 - Removed obsolete distribution files and unrelated upstream examples.
 - Updated build and source availability documentation.

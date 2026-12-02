@@ -14,6 +14,7 @@ Bundled components retain their own licences and copyright notices.
 | PyInstaller | 6.22.3 | GPL with distribution exception |
 | OpenSSL | 3.5.7 | Apache 2.0 |
 | libffi | Unverified | MIT-style |
+| Microsoft Visual C++ runtime | 14.42.34438.0 and 14.44.35211.0 | Microsoft terms; redistribution permissions pending verification |
 
 ## Licence files
 
@@ -22,13 +23,26 @@ and upstream attribution material.
 
 No commercial Qt licence is asserted.
 
-## Windows runtime prerequisite
+## Windows runtime deployment
 
-The revised installer excludes Microsoft runtime and
-Windows API-set DLLs matching the installer exclusion rules.
+The tested offline installer includes the following
+application-local Microsoft runtime libraries:
 
-Microsoft Visual C++ v14 x64 Redistributable is a
-separate prerequisite.
+- VCRUNTIME140.dll
+- VCRUNTIME140_1.dll
+- MSVCP140.dll
+- MSVCP140_1.dll
+- MSVCP140_2.dll
+
+Existing runtime versions and library locations are preserved.
+Universal C Runtime and Windows API-set DLLs remain excluded.
+
+All ten inspected runtime DLL copies had valid digital
+signatures. Signature validity does not establish
+redistribution permission.
+
+Applicable Microsoft redistribution permissions remain
+subject to verification before public distribution.
 
 ## Distribution status
 
