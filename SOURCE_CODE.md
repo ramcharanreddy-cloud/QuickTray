@@ -53,3 +53,31 @@ QuickTray's licence does not restrict modification of these
 libraries or reverse engineering for debugging such modifications.
 
 Compatibility with arbitrary modified libraries is not guaranteed.
+
+## Windows runtime prerequisite
+
+QuickTray requires the Microsoft Visual C++ v14 x64
+Redistributable to be installed separately.
+
+Official Microsoft download information:
+https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
+
+The installer excludes Microsoft runtime and Windows
+API-set DLLs and relies on the installed system runtime.
+
+## Upstream binding source confirmation
+
+Qt for Python maintainers confirmed in PYSIDE-3485
+that the 6.12.0 wheels were built from tag v6.12.0.
+
+Functionally compatible replacement binding libraries
+can be built using --limited-api=yes.
+
+Upstream clarification:
+https://qt-project.atlassian.net/browse/PYSIDE-3485
+
+Source repository:
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+
+Build instructions:
+https://doc.qt.io/qtforpython-6/building_from_source/index.html
