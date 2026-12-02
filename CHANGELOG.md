@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 - Release candidate
+## 1.1.0 - Stable release preparation
 
 ### Added
 - Clipboard history with text and image support.

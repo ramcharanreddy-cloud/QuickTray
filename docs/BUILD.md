@@ -3,12 +3,25 @@
 QuickTray targets Windows.
 Run commands from the repository root.
 
+## Platform and architecture
+
+The documented release environment targets Windows 11 x64.
+
+Use a 64-bit Python environment and compatible x64 dependencies
+when reproducing the existing release build.
+
+The current installer configuration does not explicitly enforce
+an x64-only architecture restriction.
+
+Compatibility with 32-bit Windows and native ARM64 builds
+has not been established.
+
 ## Development environment
 
 - Python 3.14.6
 - PySide6 and Shiboken6 6.12.0
 - PyInstaller 6.22.3
-- Inno Setup
+- Inno Setup (exact release compiler version not recorded)
 
 Install dependencies:
 

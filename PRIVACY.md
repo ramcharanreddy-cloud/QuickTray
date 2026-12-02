@@ -1,12 +1,16 @@
 # QuickTray privacy statement
 
-QuickTray is a local Windows file tray. The reviewed application code does not implement telemetry, accounts, advertising, automatic uploads or remote analytics.
+QuickTray is a local Windows file tray and clipboard manager. The reviewed application code does not implement telemetry, accounts, advertising, automatic uploads or remote analytics.
 
 QuickTray reads file names, paths, timestamps and supported image contents for thumbnails from configured local folders. By default it checks Downloads, Desktop, Documents, Pictures and Screenshots where available. Scans are non-recursive. Preferences, favourites and custom folder paths are saved locally through Qt QSettings (QuickTray / SecureEdition). Optional startup writes a current-user Windows Run entry.
 
 Copying a file or path places it on the Windows clipboard. Dragging or opening a file passes it to the chosen application, which may have its own data handling practices. Windows clipboard history or sync may retain copied information depending on system settings.
 
-Use Settings > Clear favourites and custom folders to reset those lists. Disable Start with Windows before uninstalling QuickTray if you no longer want startup. This does not delete original files or all saved preferences. On Windows, remaining QuickTray settings can be removed from HKEY_CURRENT_USER\Software\QuickTray\SecureEdition after exiting, if desired.
+Use Settings > Clear favourites and custom folders to reset those lists.
+
+The offline uninstaller removes the QuickTray startup entry and offers to remove saved preferences and favourite paths. Original user files are not removed.
+
+If preferences are retained, they remain under HKEY_CURRENT_USER\Software\QuickTray\SecureEdition.
 
 ## Clipboard history
 
@@ -23,3 +27,17 @@ Windows clipboard history and synchronization are separate
 operating-system features.
 
 For questions, use the repository's issue tracker without posting private file names or paths. GitHub's own privacy terms apply when visiting the repository.
+
+### Clipboard storage and retention
+
+QuickTray maintains its clipboard history in application memory.
+The history manager uses limits of 50 entries, 10 pinned entries
+and a 32 MiB content budget. Pinned entries are protected from
+normal history eviction.
+
+Local file URL clipboard entries are excluded from capture.
+Clipboard entries managed in memory are not saved by the
+clipboard history manager to a persistent history database.
+
+Clearing QuickTray history does not clear the Windows clipboard
+or Windows clipboard history.

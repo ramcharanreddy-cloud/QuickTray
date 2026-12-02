@@ -119,7 +119,9 @@ Preserve native pickers, file/folder handling, drag in/out, clipboard search/cop
 
 Roadmap: 01 baseline; 02 design foundation; 03 brand/icons; 04 motion; 05 tray/toolbar; 06 files/stack; 07 clipboard; 08 orb/notifications; 09 settings/menus; 10 integration; 11 optimization/regression; 12 release.
 
-### Implementation status and deviations
+### Historical implementation status and deviations
+
+The following records describe earlier development checkpoints, not the current release state.
 
 -   Phase 05 committed at `c986b74` on `feature/v1.1`; user reported 40/40 component and regression checks passed. Incoming content fade is implemented without original 5 px movement or seamless reversal. Satin surface opacity .90 is provisional; readability remains a concern.
 -   Phase 06 experimental file-card changes are uncommitted and visually rejected. Do not promote experimental dimensions or screenshots into the approved specification. Preserve horizontal file-card flow and same-tray stack expansion.
@@ -155,7 +157,7 @@ This guide consolidates the recorded approved specifications and separates illus
 
 Approved: 360 logical px standard, 300 compact where possible, adaptive height; 40 px tinted semantic tile, 23 px icon, 16 px padding, 12 px gap, 72 x 32 px buttons, 7 px radius, tinted footer. Yes/No with No default; OK for other messages. System/light/dark themes, native pickers unchanged. Entrance 220 ms, content fade 180 ms, glare 450 ms, exit 160 ms; reduced motion disables decorative animation. Native title bar retained in initial implementation; scale, translation, press animation and watched-folder styling remain pending verification and implementation.
 
-### Dialog refinement implementation
+### Historical dialog refinement implementation
 
 Custom frameless message header, rounded mask, 8 px entrance/exit translation, animated button press/release, watched-folder accent and reduced-motion switch behavior implemented pending Windows validation. Full window scale animation remains deferred to avoid reflow. Native pickers and settings layout retained.
 
@@ -171,3 +173,15 @@ Custom frameless message header, rounded mask, 8 px entrance/exit translation, a
 - Reduced-motion support and native file pickers are preserved.
 - Opening and button-click flicker fixes passed user runtime verification.
 - Full-window scaling remains deferred.
+
+## Current release preparation status
+
+The v1.1 application has completed local functional testing.
+The selected public distribution is the offline Windows installer.
+
+Earlier phase records are retained for historical reference.
+They must not be interpreted as the current implementation status.
+
+The approved design specifications above remain unchanged.
+Local functional testing does not establish complete visual,
+performance or clean-machine validation of every design target.

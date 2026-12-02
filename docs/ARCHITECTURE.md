@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 ## Application entry point
 
@@ -34,6 +34,24 @@
 - `ui/interaction.py`: shared interaction helpers.
 - `ui/animations.py`: animation utilities.
 - `ui/effects.py`: visual effects and transitions.
+
+## Modular settings and dialogs
+
+The settings interface is organized into dedicated UI modules:
+
+- ui/settings_dialog.py
+- ui/settings_controls.py
+- ui/settings_navigation.py
+- ui/settings_row.py
+- ui/settings_stack.py
+- ui/settings_theme.py
+
+Shared Soft Surface message dialogs are implemented in:
+
+- ui/soft_surface_dialog.py
+
+Keep settings components modular and preserve the existing
+application behavior when making changes.
 
 ## Execution model
 

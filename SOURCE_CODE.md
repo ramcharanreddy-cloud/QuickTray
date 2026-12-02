@@ -16,22 +16,38 @@ Build from the matching application source checkout:
 
 ## Library source archives
 
-Version-matched upstream archives have been collected:
+Version-matched Qt 6.12.0 archives:
 
 - qtbase-everywhere-src-6.12.0.tar.xz
 - qtsvg-everywhere-src-6.12.0.tar.xz
 - qtimageformats-everywhere-src-6.12.0.tar.xz
-- pyside-setup-everywhere-src-6.12.0.tar.xz
 - qttranslations-everywhere-src-6.12.0.tar.xz
 
-Upstream repositories:
+Download directory:
+https://download.qt.io/archive/qt/6.12/6.12.0/submodules/
 
-- https://download.qt.io/archive/qt/
-- https://code.qt.io/cgit/pyside/pyside-setup.git/
+PySide6 and Shiboken6 source:
 
-Before binary publication, verify exact source correspondence,
-including applicable patches and build scripts, and provide
-equivalent source download access alongside the binary.
+- pyside-setup-everywhere-src-6.12.0.tar.xz
+- Matching upstream tag: v6.12.0
+
+Source repository:
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+
+Upstream binding clarification:
+https://qt-project.atlassian.net/browse/PYSIDE-3485
+
+Upstream binding build instructions:
+https://doc.qt.io/qtforpython-6/building_from_source/index.html
+
+The upstream clarification identifies tag v6.12.0 for the
+binding wheels and --limited-api=yes for compatible builds.
+
+These are version-matched source references. Exact corresponding
+source coverage, including applicable patches and build scripts,
+remains subject to verification before public binary distribution.
+
+See docs/BUILD.md for application and installer build instructions.
 
 ## Library replacement
 
@@ -65,35 +81,3 @@ https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
 
 The installer excludes Microsoft runtime and Windows
 API-set DLLs and relies on the installed system runtime.
-
-## Upstream binding source confirmation
-
-Qt for Python maintainers confirmed in PYSIDE-3485
-that the 6.12.0 wheels were built from tag v6.12.0.
-
-Functionally compatible replacement binding libraries
-can be built using --limited-api=yes.
-
-Upstream clarification:
-https://qt-project.atlassian.net/browse/PYSIDE-3485
-
-Source repository:
-https://code.qt.io/cgit/pyside/pyside-setup.git/
-
-Build instructions:
-https://doc.qt.io/qtforpython-6/building_from_source/index.html
-
-## Upstream source download locations
-
-Qt 6.12.0 source archives:
-https://download.qt.io/archive/qt/6.12/6.12.0/submodules/
-
-PySide6 and Shiboken6:
-https://code.qt.io/cgit/pyside/pyside-setup.git/
-
-Matching binding source tag: v6.12.0.
-
-See docs/BUILD.md for application and installer build instructions.
-
-These are version-matched upstream source references.
-Exact corresponding-source coverage remains subject to verification.
