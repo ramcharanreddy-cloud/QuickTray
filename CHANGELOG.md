@@ -20,6 +20,11 @@
 - Modular settings components.
 - Source code cleanup.
 - Updated architecture and build documentation.
+- Unified application confirmation and information dialogs.
+- Stabilized Windows dialog rendering.
+- Restored startup handling and single-instance protection.
+- Optimized bundled package size.
+- Added a per-user Windows installer.
 
 ## 1.0.0 — Initial portable release (planned)
 
