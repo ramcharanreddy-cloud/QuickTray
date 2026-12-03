@@ -744,18 +744,81 @@ class SettingsMixin:
 
         about.addWidget(about_card)
 
-        for title, description in (
-            ("GitHub repository", "Link pending verification"),
-            ("Licence", "Release information pending")
-        ):
-            control = button("View", lambda: None)
-            control.setEnabled(False)
-            tile(
-                about,
-                "github" if title == "GitHub repository"
-                else "licence",
-                title, description, control
+        def open_about_resource(relative_path):
+            import os
+
+            if getattr(sys, "frozen", False):
+                root = Path(sys.executable).resolve().parent
+            else:
+                root = Path(__file__).resolve().parent.parent
+
+            target = root / relative_path
+
+            try:
+                if not target.is_file():
+                    raise FileNotFoundError(str(target))
+                os.startfile(str(target))
+            except OSError as error:
+                QMessageBox.warning(
+                    dialog,
+                    "QuickTray",
+                    f"Unable to open document: {error}"
+                )
+
+        def open_repository():
+            import webbrowser
+
+            webbrowser.open(
+                "https://github.com/ramcharanreddy-cloud/QuickTray"
             )
+
+        tile(
+            about, "github", "GitHub repository",
+            "Source code and project information",
+            button("View", open_repository)
+        )
+
+        tile(
+            about, "licence", "Open-source licences",
+            "Uses Qt and PySide6 under LGPLv3",
+            button(
+                "View",
+                lambda: open_about_resource(
+                    "licenses/LGPL-3.0.txt"
+                )
+            )
+        )
+
+        tile(
+            about, "licence", "GPLv3 licence",
+            "Accompanying GNU General Public License",
+            button(
+                "View",
+                lambda: open_about_resource(
+                    "licenses/GPL-3.0.txt"
+                )
+            )
+        )
+
+        tile(
+            about, "licence", "Library source and replacement",
+            "Your rights to modify and replace LGPL libraries",
+            button(
+                "View",
+                lambda: open_about_resource("SOURCE_CODE.md")
+            )
+        )
+
+        tile(
+            about, "licence", "Third-party notices",
+            "Dependency licences and acknowledgements",
+            button(
+                "View",
+                lambda: open_about_resource(
+                    "THIRD_PARTY_NOTICES.md"
+                )
+            )
+        )
 
         about.addStretch()
 
