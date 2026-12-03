@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 - Stable release preparation
+## 1.1.0 - Stable source-only release
 
 ### Added
 - Clipboard history with text and image support.
@@ -27,16 +27,16 @@
 - Added a per-user Windows installer.
 
 ### Distribution
-- Selected the offline Windows installer.
-- Bundled application-local Microsoft Visual C++ runtime DLLs.
-- Excluded Universal C Runtime and Windows API-set DLLs.
-- Removed the separate runtime installation requirement.
-- Passed all eight offline Windows Sandbox checks:
-  installation, startup, global shortcut, Tray and Orb,
-  drag-and-drop, clipboard history, settings and uninstallation.
-- Preserved alternative distributions in Git history.
-- Removed obsolete distribution files and unrelated upstream examples.
-- Updated build and source availability documentation.
+- Published QuickTray as a stable source-only release.
+- Added Build.bat for automated local builds.
+- Added an isolated Python environment with dependency checks.
+- Added desktop, portable and direct-run modes.
+- Added SHA-256 checksum generation for local executables.
+- Updated release detection to support source-only releases.
+- Published QuickTray-Source.zip and SHA256SUMS.txt.
+- Retained the installer configuration for local development.
+- Deferred public binary distribution pending licensing verification.
+
 
 ## 1.0.0 — Initial portable release (planned)
 

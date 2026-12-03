@@ -1,5 +1,28 @@
 # Third-party notices
 
+## Source-only distribution
+
+QuickTray v1.1.0 is publicly distributed as source code.
+
+The public application release contains QuickTray-Source.zip
+and SHA256SUMS.txt, without precompiled executables,
+installers or runtime DLLs.
+
+Build.bat installs dependencies locally and allows users
+to generate desktop and portable applications.
+
+The dependency versions, bundled runtime descriptions
+and redistribution considerations documented below relate
+to locally tested binary builds.
+
+Third-party components retain their respective licences.
+The MIT licence applies to QuickTray application code
+and does not override third-party licensing terms.
+
+Public binary redistribution remains pending licensing
+verification.
+
+
 QuickTray application code is distributed under the MIT licence.
 Bundled components retain their own licences and copyright notices.
 

@@ -72,3 +72,33 @@ Preserve existing functionality and visual behavior when refactoring.
 Keep shared design tokens and motion utilities centralized.
 
 Validate changes through targeted tests and application regression testing.
+
+## Update service
+
+The update mechanism is implemented in core/updates.py
+and integrated into the settings interface.
+
+- Uses the official GitHub Releases API over HTTPS.
+- Checks for updates only when requested by the user.
+- Rejects draft and prerelease versions.
+- Compares numeric application versions.
+- Checks for the QuickTray-Source.zip release asset.
+- Handles network errors, timeouts and API rate limits.
+- Opens the official release page when an update is available.
+- Does not automatically download or install updates.
+
+## Local build architecture
+
+Build.bat provides three execution modes:
+
+- Desktop: directory-based PyInstaller application.
+- Portable: single-file PyInstaller executable.
+- Run: direct Python execution.
+
+Dependencies are managed in an isolated .selfbuild environment.
+
+QuickTray.spec defines the desktop build.
+QuickTray-Portable.spec defines the portable build.
+
+Generated build files remain local and are excluded from Git.
+Public application releases contain source code and checksums.

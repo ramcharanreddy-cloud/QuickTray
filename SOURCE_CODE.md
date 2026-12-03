@@ -1,5 +1,29 @@
 # Source availability and library replacement
 
+## Current distribution model
+
+QuickTray v1.1.0 is distributed as source code only.
+
+Public release assets consist of QuickTray-Source.zip and
+SHA256SUMS.txt. Precompiled applications, installers and
+runtime DLLs are not included in these release assets.
+
+Users can build QuickTray locally using:
+
+    .\Build.bat desktop
+    .\Build.bat portable
+    .\Build.bat run
+
+Dependencies are installed locally in an isolated Python
+environment and remain subject to their respective licences.
+
+References to bundled libraries, installer configurations
+and library replacement below relate to local binary builds,
+not the current public source-only release.
+
+Public binary distribution remains pending licensing verification.
+
+
 ## QuickTray source
 
 https://github.com/ramcharanreddy-cloud/QuickTray

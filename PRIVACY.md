@@ -59,3 +59,32 @@ part of the update request.
 Updates are not downloaded or installed automatically.
 Users can open the official GitHub release page and
 install updates manually.
+
+## Source-only distribution and local builds
+
+QuickTray is publicly distributed as source code.
+
+The self-build script installs required dependencies
+locally and may require internet access during setup.
+
+Generated applications and the isolated Python environment
+remain on the user's computer.
+
+Removing the extracted source or generated application
+does not automatically remove locally stored preferences
+or Windows startup entries.
+
+Any installer and uninstaller references in this document
+apply to optional locally generated installer builds.
+
+## Sensitive clipboard content
+
+Clipboard history may capture sensitive text and images,
+including passwords and other confidential information.
+
+Users can pause clipboard history before copying sensitive
+information and clear existing history when necessary.
+
+Clearing history removes application-held entries but
+does not guarantee secure erasure from system memory or
+the Windows clipboard.
