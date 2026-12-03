@@ -13,7 +13,7 @@ Bundled components retain their own licences and copyright notices.
 | Python | 3.14.6 | PSF and third-party terms |
 | PyInstaller | 6.22.3 | GPL with distribution exception |
 | OpenSSL | 3.5.7 | Apache 2.0 |
-| libffi | Unverified | MIT-style |
+| libffi | Version unverified; supplied with Python 3.14.6 | MIT-style; included in PYTHON-LICENSE.txt |
 | Microsoft Visual C++ runtime | 14.42.34438.0 and 14.44.35211.0 | Microsoft terms; redistribution permissions pending verification |
 
 ## Licence files
