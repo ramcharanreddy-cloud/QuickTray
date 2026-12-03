@@ -706,7 +706,7 @@ class SettingsMixin:
         updates.addWidget(update_card)
 
         download = button(
-            "Open download page",
+            "Open release page",
             lambda: webbrowser.open(service.last_result[2])
             if service.last_result
             and service.last_result[0] == "available"
@@ -743,12 +743,15 @@ class SettingsMixin:
             state, version, url = result
 
             messages = {
-                "available": f"Update available: {version}",
+                "available": (
+                    f"Update available: {version}. Download "
+                    "QuickTray-Source.zip and run Build.bat to build locally."
+                ),
                 "current": f"You are up to date (v{APP_VERSION})",
                 "no_release": "No stable release published yet",
                 "rate_limited": "Request limit reached. Try again later.",
                 "forbidden": "GitHub denied the request. Try again later.",
-                "no_installer": "No newer installer available",
+                "no_source": "No source archive available for this release",
                 "error": "Unable to check. Try again later.",
                 "invalid": "No compatible stable release found",
             }

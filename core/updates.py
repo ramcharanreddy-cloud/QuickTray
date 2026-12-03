@@ -14,6 +14,7 @@ APP_VERSION = "1.1.0"
 
 REPOSITORY = "https://github.com/ramcharanreddy-cloud/QuickTray"
 RELEASES_URL = REPOSITORY + "/releases"
+SOURCE_ASSET_NAME = "QuickTray-Source.zip"
 
 API_URL = (
     "https://api.github.com/repos/"
@@ -49,17 +50,17 @@ def evaluate_release(data):
         if not isinstance(assets, list):
             return "invalid", "", ""
 
-        has_installer = any(
+        has_source = any(
             isinstance(asset, dict)
-            and asset.get("name") == "QuickTray-Setup.exe"
+            and asset.get("name") == SOURCE_ASSET_NAME
             and asset.get("state") == "uploaded"
             and isinstance(asset.get("size"), int)
             and asset["size"] > 0
             for asset in assets
         )
 
-        if not has_installer:
-            return "no_installer", tag, ""
+        if not has_source:
+            return "no_source", tag, ""
 
         return (
             "available",
