@@ -735,7 +735,7 @@ class SettingsMixin:
         )
         about_layout.addWidget(app_name)
 
-        app_version = QLabel("Development build")
+        app_version = QLabel("v1.1.0")
         app_version.setObjectName("settingDescription")
         app_version.setAlignment(
             Qt.AlignmentFlag.AlignCenter
