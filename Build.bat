@@ -71,6 +71,21 @@ if not exist "requirements.txt" (
 echo.
 echo [2/3] Checking required dependencies...
 
+echo Checking pip security baseline...
+"%PY%" -c "import re, pip; m=re.fullmatch(r'(\d+)\.(\d+)(?:\.\d+)?', pip.__version__); assert m and tuple(map(int,m.groups())) >= (26,2)" >nul 2>&1
+if errorlevel 1 (
+    echo Updating pip to the supported security baseline...
+    "%PY%" -m pip install --disable-pip-version-check --no-input --no-cache-dir --upgrade "pip>=26.2"
+    if errorlevel 1 exit /b 1
+)
+
+"%PY%" -c "import re, pip; m=re.fullmatch(r'(\d+)\.(\d+)(?:\.\d+)?', pip.__version__); assert m and tuple(map(int,m.groups())) >= (26,2)" >nul 2>&1
+if errorlevel 1 (
+    echo pip security baseline verification failed.
+    exit /b 1
+)
+
+
 if /i "%SETUP_MODE%"=="run" (
     "%PY%" -c "import importlib.metadata as m, pathlib, re; reqs=[l.strip() for l in pathlib.Path('requirements.txt').read_text(encoding='utf-8').splitlines() if l.strip() and not l.strip().startswith('#')]; assert all(m.version(re.split(r'[<>=!~]',r,maxsplit=1)[0].strip())==r.split('==',1)[1].strip() for r in reqs)" >nul 2>&1
     if errorlevel 1 (
