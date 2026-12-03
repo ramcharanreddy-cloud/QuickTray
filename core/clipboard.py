@@ -41,6 +41,25 @@ class ClipboardHistory(QObject):
         mime = self.clipboard.mimeData()
         if mime is None:
             return
+
+        # Respect clipboard privacy markers.
+        formats = {str(fmt).lower() for fmt in mime.formats()}
+
+        if any(
+            marker in fmt
+            for fmt in formats
+            for marker in (
+                "concealedtype",
+                "excludefromclipboardhistory",
+                "excludefrommonitoring",
+            )
+        ):
+            return
+
+        for fmt in mime.formats():
+            if "canincludeinclipboardhistory" in str(fmt).lower():
+                if bytes(mime.data(fmt)) == b"\x00\x00\x00\x00":
+                    return
         if mime.hasUrls() and any(
             url.isLocalFile() for url in mime.urls()
         ):

@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QSize, Qt, Signal, Slot
 from PySide6.QtGui import QImageReader
 
-from core.security import local_path, safe_file
+from core.security import ALLOWED, local_path, safe_file
 
 
 class ScanWorker(QObject):
@@ -17,7 +17,7 @@ class ScanWorker(QObject):
                 if not local_path(folder): continue
                 for p in folder.iterdir():
                     try:
-                        if not safe_file(p):
+                        if p.suffix.lower() not in ALLOWED or not safe_file(p):
                             continue
                         info = p.stat()
                         found[str(p)] = max(
@@ -26,7 +26,7 @@ class ScanWorker(QObject):
                         )
                     except OSError: pass
             except OSError: pass
-        pinned=[(p,found.get(p,0)) for p in favourites if safe_file(p)]
+        pinned=[(p,found.get(p,0)) for p in favourites if Path(p).suffix.lower() in ALLOWED and safe_file(p)]
         favourite_paths = set(favourites)
         recent = pinned + nlargest(
             30,
