@@ -16,6 +16,19 @@ Build from the matching application source checkout:
 
 ## Library source archives
 
+QuickTray-hosted source archives:
+
+https://github.com/ramcharanreddy-cloud/QuickTray/releases/tag/upstream-6.12.0
+
+This release contains the five Qt and PySide6 source archives
+listed below, together with their SHA256 checksums.
+
+These archives are available independently of the application
+installer. Users do not need to download them to run QuickTray.
+
+The original upstream references are retained below for
+provenance and build information.
+
 Version-matched Qt 6.12.0 archives:
 
 - qtbase-everywhere-src-6.12.0.tar.xz
