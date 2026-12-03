@@ -60,13 +60,59 @@ class SettingsMixin:
             r"Software\Microsoft\Windows\CurrentVersion\Run"
         )
 
+        def startup_command():
+            if getattr(sys, "frozen", False):
+                exe = Path(sys.executable).resolve()
+                if not exe.is_file():
+                    raise FileNotFoundError(str(exe))
+                return subprocess.list2cmdline(
+                    [str(exe), "--hidden"]
+                )
+
+            exe = Path(sys.executable).with_name("pythonw.exe").resolve()
+            script = Path(__file__).resolve().parent.parent / "quicktray.py"
+
+            if not exe.is_file() or not script.is_file():
+                raise FileNotFoundError(
+                    "QuickTray startup files are missing."
+                )
+
+            return subprocess.list2cmdline(
+                [str(exe), str(script), "--hidden"]
+            )
+
+        def startup_blocked():
+            approval_path = (
+                r"Software\Microsoft\Windows\CurrentVersion"
+                r"\Explorer\StartupApproved\Run"
+            )
+            try:
+                with winreg.OpenKey(
+                    winreg.HKEY_CURRENT_USER, approval_path
+                ) as key:
+                    value, kind = winreg.QueryValueEx(
+                        key, "QuickTray"
+                    )
+                    return (
+                        kind == winreg.REG_BINARY
+                        and len(value) >= 4
+                        and int.from_bytes(value[:4], "little") in (3, 7)
+                    )
+            except OSError:
+                return False
+
         def startup_enabled():
             try:
                 with winreg.OpenKey(
                     winreg.HKEY_CURRENT_USER, keypath
                 ) as key:
-                    winreg.QueryValueEx(key, "QuickTray")
-                    return True
+                    command, _ = winreg.QueryValueEx(
+                        key, "QuickTray"
+                    )
+                    return (
+                        command == startup_command()
+                        and not startup_blocked()
+                    )
             except OSError:
                 return False
 
@@ -383,25 +429,17 @@ class SettingsMixin:
                     winreg.HKEY_CURRENT_USER, keypath
                 ) as key:
                     if enabled:
-                        if getattr(sys, "frozen", False):
-                            command = subprocess.list2cmdline(
-                                [sys.executable, "--hidden"]
-                            )
-                        else:
-                            exe = Path(
-                                sys.executable
-                            ).with_name("pythonw.exe")
-                            script = (
-                                Path(__file__).resolve()
-                                .parent.parent / "quicktray.py"
-                            )
-                            command = subprocess.list2cmdline(
-                                [str(exe), str(script), "--hidden"]
-                            )
+                        command = startup_command()
                         winreg.SetValueEx(
                             key, "QuickTray", 0,
                             winreg.REG_SZ, command
                         )
+                        if startup_blocked():
+                            raise OSError(
+                                "Windows has disabled QuickTray startup. "
+                                "Enable QuickTray in Windows Settings "
+                                "> Apps > Startup."
+                            )
                     else:
                         try:
                             winreg.DeleteValue(key, "QuickTray")

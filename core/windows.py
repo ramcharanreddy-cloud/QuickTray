@@ -2,6 +2,7 @@
 import sys
 import ctypes
 import atexit
+import logging
 
 from ctypes import wintypes
 
@@ -55,6 +56,7 @@ def main():
 
     # Prevent multiple QuickTray instances.
     if error == 183:
+        logging.info("QuickTray already running; duplicate launch ignored")
         kernel.CloseHandle(mutex)
 
         if "--hidden" not in sys.argv:
@@ -105,6 +107,11 @@ def main():
 
     system.activated.connect(on_tray_activated)
     system.show()
+    logging.info(
+        "System tray available=%s; icon valid=%s",
+        QSystemTrayIcon.isSystemTrayAvailable(),
+        not system.icon().isNull(),
+    )
 
     # Windows global hotkey event handler.
     class HotkeyFilter(QAbstractNativeEventFilter):
@@ -185,6 +192,12 @@ def main():
     # Respect hidden startup mode.
     if "--hidden" not in sys.argv:
         tray.show_animated()
+
+    logging.info(
+        "QuickTray initialization completed; hidden=%s; hotkey=%s",
+        "--hidden" in sys.argv,
+        bool(registered),
+    )
 
     sys.exit(app.exec())
 
