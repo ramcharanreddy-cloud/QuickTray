@@ -75,15 +75,37 @@ if /i "%SETUP_MODE%"=="run" (
     "%PY%" -c "import importlib.metadata as m, pathlib, re; reqs=[l.strip() for l in pathlib.Path('requirements.txt').read_text(encoding='utf-8').splitlines() if l.strip() and not l.strip().startswith('#')]; assert all(m.version(re.split(r'[<>=!~]',r,maxsplit=1)[0].strip())==r.split('==',1)[1].strip() for r in reqs)" >nul 2>&1
     if errorlevel 1 (
         echo Installing runtime dependencies...
-        "%PY%" -m pip install --disable-pip-version-check --no-input -r requirements.txt
+        "%PY%" -m pip install --disable-pip-version-check --no-input --no-cache-dir -r requirements.txt
         if errorlevel 1 exit /b 1
     )
 ) else (
     "%PY%" -c "import importlib.metadata as m, pathlib, re; reqs=[l.strip() for l in pathlib.Path('requirements.txt').read_text(encoding='utf-8').splitlines() if l.strip() and not l.strip().startswith('#')]+['PyInstaller==6.22.3']; assert all(m.version(re.split(r'[<>=!~]',r,maxsplit=1)[0].strip())==r.split('==',1)[1].strip() for r in reqs)" >nul 2>&1
     if errorlevel 1 (
         echo Installing build dependencies...
-        "%PY%" -m pip install --disable-pip-version-check --no-input -r requirements.txt PyInstaller==6.22.3
+        "%PY%" -m pip install --disable-pip-version-check --no-input --no-cache-dir -r requirements.txt PyInstaller==6.22.3
         if errorlevel 1 exit /b 1
+    )
+)
+
+echo Checking dependency consistency...
+
+"%PY%" -m pip check
+if errorlevel 1 (
+    echo Dependency consistency check failed.
+    exit /b 1
+)
+
+"%PY%" -c "from PySide6 import QtCore, QtGui, QtWidgets"
+if errorlevel 1 (
+    echo PySide6 import check failed.
+    exit /b 1
+)
+
+if /i not "%SETUP_MODE%"=="run" (
+    "%PY%" -c "import PyInstaller"
+    if errorlevel 1 (
+        echo PyInstaller import check failed.
+        exit /b 1
     )
 )
 
@@ -114,70 +136,6 @@ if not errorlevel 1 (
 )
 exit /b 1
 
-:write_sha256
-set "HASH_DIR=%~1"
-set "HASH_FILE=%~2"
-set "TARGET_PATH=%HASH_DIR%\%HASH_FILE%"
-set "SUMS_PATH=%HASH_DIR%\SHA256SUMS.txt"
-
-if not exist "%TARGET_PATH%" (
-    echo Checksum target not found: %TARGET_PATH%
-    exit /b 1
-)
-
-set "TMP_HASH=%TEMP%\quicktray_sha256_%RANDOM%.tmp"
-certutil -hashfile "%TARGET_PATH%" SHA256 > "%TMP_HASH%" 2>nul
-if errorlevel 1 (
-    del /f /q "%TMP_HASH%" >nul 2>&1
-    echo Failed to compute SHA-256 checksum for %HASH_FILE%.
-    exit /b 1
-)
-
-set "SHA256="
-for /f "usebackq skip=1 delims=" %%H in ("%TMP_HASH%") do (
-    if not defined SHA256 set "SHA256=%%H"
-)
-del /f /q "%TMP_HASH%" >nul 2>&1
-
-if not defined SHA256 (
-    echo Failed to parse SHA-256 checksum for %HASH_FILE%.
-    exit /b 1
-)
-set "SHA256=%SHA256: =%"
-if "%SHA256:~63,1%"=="" (
-    echo Invalid SHA-256 checksum length for %HASH_FILE%.
-    exit /b 1
-)
-if not "%SHA256:~64,1%"=="" (
-    echo Invalid SHA-256 checksum length for %HASH_FILE%.
-    exit /b 1
-)
-
-> "%SUMS_PATH%" (echo %SHA256%  %HASH_FILE%)
-if errorlevel 1 (
-    echo Failed to write %SUMS_PATH%.
-    exit /b 1
-)
-exit /b 0
-
-:prepare_exe
-set "EXE_PATH=%~1"
-set "STALE_DIR=build\selfbuild\_stale"
-if exist "%STALE_DIR%" (
-    for %%F in ("%STALE_DIR%\*.old") do del /f /q "%%~fF" >nul 2>&1
-)
-if not exist "%EXE_PATH%" exit /b 0
-del /f /q "%EXE_PATH%" >nul 2>&1
-if not exist "%EXE_PATH%" exit /b 0
-if not exist "%STALE_DIR%" mkdir "%STALE_DIR%" >nul 2>&1
-move /y "%EXE_PATH%" "%STALE_DIR%\%~nx1.%RANDOM%.old" >nul 2>&1
-if exist "%EXE_PATH%" (
-    echo Target executable is locked and cannot be replaced: %EXE_PATH%
-    echo Exit any running QuickTray instance and retry.
-    exit /b 1
-)
-exit /b 0
-
 :portable
 if not exist "QuickTray-Portable.spec" (
     echo Missing QuickTray-Portable.spec.
@@ -189,14 +147,7 @@ if errorlevel 1 goto failed
 echo.
 echo [3/3] Building portable QuickTray...
 
-if exist "dist\selfbuild\portable\SHA256SUMS.txt" del /f /q "dist\selfbuild\portable\SHA256SUMS.txt" >nul 2>&1
-call :prepare_exe "dist\selfbuild\portable\QuickTray.exe"
-if errorlevel 1 goto failed
-"%PY%" -m PyInstaller --noconfirm --clean --distpath "dist\selfbuild\portable" --workpath "build\selfbuild\portable" QuickTray-Portable.spec
-if errorlevel 1 goto failed
-if not exist "dist\selfbuild\portable\QuickTray.exe" goto failed
-
-call :write_sha256 "dist\selfbuild\portable" "QuickTray.exe"
+"%PY%" tools\build_release.py portable
 if errorlevel 1 goto failed
 
 echo.
@@ -222,15 +173,7 @@ if errorlevel 1 goto failed
 echo.
 echo [3/3] Building desktop QuickTray...
 
-if exist "dist\selfbuild\desktop\QuickTray\SHA256SUMS.txt" del /f /q "dist\selfbuild\desktop\QuickTray\SHA256SUMS.txt" >nul 2>&1
-call :prepare_exe "dist\selfbuild\desktop\QuickTray\QuickTray.exe"
-if errorlevel 1 goto failed
-"%PY%" -m PyInstaller --noconfirm --clean --distpath "dist\selfbuild\desktop" --workpath "build\selfbuild\desktop" QuickTray.spec
-if errorlevel 1 goto failed
-if not exist "dist\selfbuild\desktop\QuickTray\QuickTray.exe" goto failed
-if not exist "dist\selfbuild\desktop\QuickTray\_internal" goto failed
-
-call :write_sha256 "dist\selfbuild\desktop\QuickTray" "QuickTray.exe"
+"%PY%" tools\build_release.py desktop
 if errorlevel 1 goto failed
 
 echo.

@@ -68,9 +68,14 @@ Exit QuickTray before rebuilding.
 Generated applications are stored under dist/selfbuild.
 The build script displays the output location after completion.
 
-SHA-256 checksum files are generated for the built executables.
-The desktop executable checksum does not cover accompanying
-runtime files.
+SHA-256 checksum manifests are generated automatically.
+
+- Portable builds: covers QuickTray.exe.
+- Desktop builds: covers all generated application files,
+  including accompanying runtime files.
+
+Checksums are generated using Python's built-in hashlib.
+Checksum verification confirms file integrity, not authenticity.
 
 Locally generated executables are unsigned.
 Investigate security warnings rather than disabling protection.
@@ -100,3 +105,38 @@ Do not commit generated build output.
 
 See SOURCE_CODE.md and THIRD_PARTY_NOTICES.md
 for licensing and source availability information.
+
+## Build safety and storage optimization
+
+- Runtime dependencies use PySide6 Essentials instead of the full PySide6 distribution.
+- Existing compatible dependencies are reused.
+- New pip downloads are not retained in the download cache.
+- PyInstaller work caches are reused for subsequent builds.
+- New builds are generated in an isolated staging directory.
+- Output structure and SHA-256 manifests are generated before promotion.
+- Existing builds are preserved during compilation.
+- Failed promotion attempts restore the previous build when possible.
+- Interrupted replacement is recovered when the recovery state is unambiguous.
+- A build lock prevents concurrent build transactions.
+- Temporary staging and recovery files are cleaned when possible.
+
+### Measured development results
+
+| Metric | Before | After |
+|---|---:|---:|
+| Dependency environment | 678.83 MiB | 240.45 MiB |
+| Local build storage | 915.01 MiB | 391.88 MiB |
+| Desktop build duration | 95.29 s | 7.30 s |
+| Portable build duration | 59.37 s | 3.52 s |
+
+Storage measurements include local build artifacts but exclude
+the shared pip cache. Build durations compare initial builds
+with unchanged-source repeat builds using warm caches.
+Results vary by hardware and source changes.
+
+### Verification limitations
+
+Checksums verify file integrity, not publisher authenticity.
+Build validation does not guarantee runtime functionality.
+Startup behavior has been verified on the development machine;
+verification on the originally affected laptop remains pending.
