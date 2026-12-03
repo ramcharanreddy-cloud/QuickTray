@@ -675,40 +675,103 @@ class SettingsMixin:
         )
         update_layout.addWidget(update_title)
 
-        update_status = QLabel("Update service coming soon")
+        import webbrowser
+        from core.updates import APP_VERSION, RELEASES_URL
+
+        service = tray.update_service
+
+        installed_version = QLabel(f"Installed version: v{APP_VERSION}")
+        installed_version.setObjectName("settingDescription")
+        installed_version.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        update_layout.addWidget(installed_version)
+
+        update_status = QLabel("Check for a newer version")
+        update_status.setWordWrap(True)
         update_status.setObjectName("settingDescription")
         update_status.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
         update_layout.addWidget(update_status)
 
+        def check_updates():
+            service.check()
+
         check = button(
-            "Check for updates", lambda: None, True
+            "Check for updates", check_updates, True
         )
-        check.setEnabled(False)
         update_layout.addWidget(
             check, 0, Qt.AlignmentFlag.AlignHCenter
         )
 
         updates.addWidget(update_card)
 
-        automatic = Switch(tray, False)
-        automatic.setEnabled(False)
-
-        tile(
-            updates, "updates", "Automatic update checks",
-            "Available after installer integration",
-            automatic
+        download = button(
+            "Open download page",
+            lambda: webbrowser.open(service.last_result[2])
+            if service.last_result
+            and service.last_result[0] == "available"
+            else None
         )
+        update_layout.addWidget(
+            download, 0, Qt.AlignmentFlag.AlignHCenter
+        )
+        download.hide()
 
-        release_notes = button("View", lambda: None)
-        release_notes.setEnabled(False)
+        release_notes = button(
+            "View", lambda: webbrowser.open(RELEASES_URL)
+        )
 
         tile(
             updates, "about", "Release notes",
-            "Stable release channel planned",
+            "View releases on GitHub",
             release_notes
         )
+
+        def refresh_update_ui():
+            check.setEnabled(not service.busy)
+
+            if service.busy:
+                update_status.setText("Checking for updates...")
+                download.hide()
+                return
+
+            result = service.last_result
+
+            if result is None:
+                return
+
+            state, version, url = result
+
+            messages = {
+                "available": f"Update available: {version}",
+                "current": f"You are up to date (v{APP_VERSION})",
+                "no_release": "No stable release published yet",
+                "rate_limited": "Request limit reached. Try again later.",
+                "forbidden": "GitHub denied the request. Try again later.",
+                "no_installer": "No newer installer available",
+                "error": "Unable to check. Try again later.",
+                "invalid": "No compatible stable release found",
+            }
+
+            update_status.setText(
+                messages.get(state, "Unable to check for updates")
+            )
+            download.setVisible(state == "available")
+
+        def on_update_completed(*args):
+            refresh_update_ui()
+
+        service.started.connect(refresh_update_ui)
+        service.completed.connect(on_update_completed)
+
+        def disconnect_update_ui(*args):
+            service.started.disconnect(refresh_update_ui)
+            service.completed.disconnect(on_update_completed)
+
+        dialog.finished.connect(disconnect_update_ui)
+
+        refresh_update_ui()
+
         updates.addStretch()
 
         # ABOUT
@@ -735,7 +798,7 @@ class SettingsMixin:
         )
         about_layout.addWidget(app_name)
 
-        app_version = QLabel("v1.1.0")
+        app_version = QLabel(f"v{APP_VERSION}")
         app_version.setObjectName("settingDescription")
         app_version.setAlignment(
             Qt.AlignmentFlag.AlignCenter

@@ -41,3 +41,21 @@ clipboard history manager to a persistent history database.
 
 Clearing QuickTray history does not clear the Windows clipboard
 or Windows clipboard history.
+
+## Update checks
+
+QuickTray checks the GitHub Releases API only when the
+user selects Check for updates in Settings.
+
+There are no automatic or scheduled update checks.
+
+GitHub may receive standard network information,
+including the IP address and HTTP request headers.
+
+QuickTray does not transmit clipboard contents, local
+file paths, saved preferences or device identifiers as
+part of the update request.
+
+Updates are not downloaded or installed automatically.
+Users can open the official GitHub release page and
+install updates manually.

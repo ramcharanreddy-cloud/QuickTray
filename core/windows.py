@@ -9,6 +9,7 @@ from PySide6.QtCore import QTimer, QAbstractNativeEventFilter
 from PySide6.QtGui import QImageReader
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from core.updates import UpdateService
 from ui.window import Tray
 from ui.icons import logo
 from ui.dialogs import Dialogs
@@ -73,6 +74,7 @@ def main():
 
     # Initialize the main QuickTray window.
     tray = Tray()
+    tray.update_service = UpdateService(tray)
 
     # Windows system tray integration.
     system = QSystemTrayIcon(logo(), app)
@@ -166,6 +168,7 @@ def main():
 
     # Application shutdown and resource cleanup.
     def cleanup():
+        tray.update_service.abort()
         tray.timer.stop()
 
         tray.scan_thread.quit()
