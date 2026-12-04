@@ -10,7 +10,7 @@ from PySide6.QtNetwork import (
     QNetworkReply,
 )
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 
 REPOSITORY = "https://github.com/ramcharanreddy-cloud/QuickTray"
 RELEASES_URL = REPOSITORY + "/releases"
