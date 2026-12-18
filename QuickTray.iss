@@ -58,6 +58,52 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Launch QuickTray"; Flags: nowai
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "QuickTray"; Flags: uninsdeletevalue
 
 [Code]
+function StringChangeForPowerShell(Value: String): String;
+begin
+  StringChangeEx(Value, '''', '''''', True);
+  Result := Value;
+end;
+function InitializeUninstall(): Boolean;
+var
+  TargetPath, Command: String;
+  ResultCode: Integer;
+begin
+  Result := False;
+  TargetPath := ExpandConstant('{app}\{#MyAppExeName}');
+
+  Command :=
+    '$ErrorActionPreference = ''Stop''; ' +
+    'if (-not [Environment]::Is64BitProcess) { exit 2 }; ' +
+    'foreach ($p in @(Get-Process -Name QuickTray -ErrorAction SilentlyContinue)) { ' +
+    'if (-not $p.Path) { exit 3 } }; ' +
+    '$target = ''' + StringChangeForPowerShell(TargetPath) + '''; ' +
+    '$processes = @(Get-Process -Name QuickTray -ErrorAction SilentlyContinue | ' +
+    'Where-Object { $_.Path -eq $target }); ' +
+    'foreach ($p in $processes) { ' +
+    'if ($p.CloseMainWindow()) { [void]$p.WaitForExit(3000) }; ' +
+    'if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction Stop; ' +
+    'if (-not $p.WaitForExit(5000)) { exit 1 } } }; ' +
+    '$remaining = @(Get-Process -Name QuickTray -ErrorAction SilentlyContinue | ' +
+    'Where-Object { $_.Path -eq $target }); ' +
+    'if ($remaining.Count -gt 0) { exit 1 }; ' +
+    'exit 0';
+
+  if Exec(
+    ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -Command "' + Command + '"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode
+  ) then
+    Result := ResultCode = 0;
+
+  if not Result then
+  begin
+    Log('QuickTray shutdown failed. Uninstallation aborted.');
+    if not UninstallSilent then
+      MsgBox('Unable to close QuickTray. Please exit QuickTray and try again.',
+        mbError, MB_OK);
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
