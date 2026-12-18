@@ -1,43 +1,29 @@
 # Third-party notices
 
-## Source-only distribution
+## Distribution
 
-QuickTray v1.1.0 is publicly distributed as source code.
+QuickTray v1.1.1 is currently distributed as source code.
+A standalone Windows installer is being prepared.
 
-The public application release contains QuickTray-Source.zip
-and SHA256SUMS.txt, without precompiled executables,
-installers or runtime DLLs.
+QuickTray application code is licensed under MIT.
+Third-party components retain their respective licences
+and copyright notices.
 
-Build.bat installs dependencies locally and allows users
-to generate desktop and portable applications.
-
-The dependency versions, bundled runtime descriptions
-and redistribution considerations documented below relate
-to locally tested binary builds.
-
-Third-party components retain their respective licences.
-The MIT licence applies to QuickTray application code
-and does not override third-party licensing terms.
-
-Public binary redistribution remains pending licensing
-verification.
-
-
-QuickTray application code is distributed under the MIT licence.
-Bundled components retain their own licences and copyright notices.
+Public binary distribution remains pending licensing
+verification and final installer testing.
 
 ## Dependency inventory
 
 | Component | Version | Licence |
 |---|---|---|
-| Qt Core, Gui, Widgets, Network, SVG, translations and plugins | 6.12.0 | Applicable LGPLv3 and third-party terms |
+| Qt Core, Gui, Widgets, Network, SVG and plugins | 6.12.0 | Applicable LGPLv3 and third-party terms |
 | PySide6 | 6.12.0 | LGPLv3 option |
 | Shiboken6 | 6.12.0 | LGPLv3 option |
 | Python | 3.14.6 | PSF and third-party terms |
 | PyInstaller | 6.22.3 | GPL with distribution exception |
 | OpenSSL | 3.5.7 | Apache 2.0 |
 | libffi | Version unverified; supplied with Python 3.14.6 | MIT-style; included in PYTHON-LICENSE.txt |
-| Microsoft Visual C++ runtime | 14.42.34438.0 and 14.44.35211.0 | Microsoft terms; redistribution permissions pending verification |
+| Microsoft Visual C++ x64 runtime | External prerequisite | Microsoft terms; not intended to be bundled |
 
 ## Licence files
 
@@ -48,24 +34,16 @@ No commercial Qt licence is asserted.
 
 ## Windows runtime deployment
 
-The tested offline installer includes the following
-application-local Microsoft runtime libraries:
+The planned installer excludes Microsoft Visual C++
+runtime DLLs, Universal C Runtime DLLs and Windows
+API-set DLLs.
 
-- VCRUNTIME140.dll
-- VCRUNTIME140_1.dll
-- MSVCP140.dll
-- MSVCP140_1.dll
-- MSVCP140_2.dll
+Users requiring the Visual C++ runtime can obtain it
+directly from Microsoft.
 
-Existing runtime versions and library locations are preserved.
-Universal C Runtime and Windows API-set DLLs remain excluded.
+https://aka.ms/vs/17/release/vc_redist.x64.exe
 
-All ten inspected runtime DLL copies had valid digital
-signatures. Signature validity does not establish
-redistribution permission.
-
-Applicable Microsoft redistribution permissions remain
-subject to verification before public distribution.
+Final installer verification remains pending.
 
 ## Distribution status
 

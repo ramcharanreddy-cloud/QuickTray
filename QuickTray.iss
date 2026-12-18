@@ -46,7 +46,19 @@ Source: "PRIVACY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SOURCE_CODE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
-Source: "dist\installer-build\v1.1.1\QuickTray\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "ucrtbase.dll,api-ms-win-*.dll"
+Source: "dist\installer-build\v1.1.1\QuickTray\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "ucrtbase.dll,api-ms-win-*.dll,*.qm,vcruntime140.dll,vcruntime140_1.dll,msvcp140.dll,msvcp140_1.dll,msvcp140_2.dll"
+
+[InstallDelete]
+Type: files; Name: "{app}\_internal\VCRUNTIME140.dll"
+Type: files; Name: "{app}\_internal\VCRUNTIME140_1.dll"
+Type: files; Name: "{app}\_internal\PySide6\MSVCP140.dll"
+Type: files; Name: "{app}\_internal\PySide6\MSVCP140_1.dll"
+Type: files; Name: "{app}\_internal\PySide6\MSVCP140_2.dll"
+Type: files; Name: "{app}\_internal\PySide6\VCRUNTIME140.dll"
+Type: files; Name: "{app}\_internal\PySide6\VCRUNTIME140_1.dll"
+Type: files; Name: "{app}\_internal\shiboken6\MSVCP140.dll"
+Type: files; Name: "{app}\_internal\shiboken6\VCRUNTIME140.dll"
+Type: files; Name: "{app}\_internal\shiboken6\VCRUNTIME140_1.dll"
 
 [Icons]
 Name: "{group}\QuickTray"; Filename: "{app}\{#MyAppExeName}"
@@ -58,6 +70,72 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Launch QuickTray"; Flags: nowai
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "QuickTray"; Flags: uninsdeletevalue
 
 [Code]
+
+function HasCompatibleVCRuntime(): Boolean;
+var
+  Key: String;
+  Installed, Major, Minor, Bld: Cardinal;
+begin
+  Result := False;
+
+  Key := 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64';
+
+  if not RegQueryDWordValue(HKLM64, Key, 'Installed', Installed) then
+    Exit;
+
+  if Installed <> 1 then
+    Exit;
+
+  if not RegQueryDWordValue(HKLM64, Key, 'Major', Major) then
+    Exit;
+
+  if not RegQueryDWordValue(HKLM64, Key, 'Minor', Minor) then
+    Exit;
+
+  if not RegQueryDWordValue(HKLM64, Key, 'Bld', Bld) then
+    Exit;
+
+  Result :=
+    (Major = 14) and
+    ((Minor > 44) or
+    ((Minor = 44) and (Bld >= 35211)));
+end;
+
+function InitializeSetup(): Boolean;
+var
+  ErrorCode: Integer;
+begin
+  Result := HasCompatibleVCRuntime();
+
+  if Result then
+    Exit;
+
+  Log('Required x64 Visual C++ runtime missing or outdated.');
+
+  if WizardSilent then
+    Exit;
+
+  if MsgBox(
+    'QuickTray requires the Microsoft Visual C++ x64 Runtime.' +
+    #13#10#13#10 +
+    'Would you like to open the official Microsoft download?' +
+    #13#10#13#10 +
+    'Install the runtime and then run QuickTray Setup again.',
+    mbConfirmation, MB_YESNO
+  ) = IDYES then
+  begin
+    if not ShellExec(
+      'open',
+      'https://aka.ms/vs/17/release/vc_redist.x64.exe',
+      '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode
+    ) then
+      MsgBox(
+        'Unable to open the Microsoft download.',
+        mbError, MB_OK
+      );
+  end;
+end;
+
 function StringChangeForPowerShell(Value: String): String;
 begin
   StringChangeEx(Value, '''', '''''', True);

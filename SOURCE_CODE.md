@@ -2,11 +2,11 @@
 
 ## Current distribution model
 
-QuickTray v1.1.0 is distributed as source code only.
+QuickTray v1.1.1 is currently distributed as source code.
+A standalone Windows installer is being prepared.
 
-Public release assets consist of QuickTray-Source.zip and
-SHA256SUMS.txt. Precompiled applications, installers and
-runtime DLLs are not included in these release assets.
+Public binary distribution remains pending completion
+of licensing verification and installer testing.
 
 Users can build QuickTray locally using:
 
@@ -14,15 +14,7 @@ Users can build QuickTray locally using:
     .\Build.bat portable
     .\Build.bat run
 
-Dependencies are installed locally in an isolated Python
-environment and remain subject to their respective licences.
-
-References to bundled libraries, installer configurations
-and library replacement below relate to local binary builds,
-not the current public source-only release.
-
-Public binary distribution remains pending licensing verification.
-
+Dependencies remain subject to their respective licences.
 
 ## QuickTray source
 
@@ -44,7 +36,7 @@ QuickTray-hosted source archives:
 
 https://github.com/ramcharanreddy-cloud/QuickTray/releases/tag/upstream-6.12.0
 
-This release contains the five Qt and PySide6 source archives
+The planned upstream release will contain the five Qt and PySide6 source archives
 listed below, together with their SHA256 checksums.
 
 These archives are available independently of the application
@@ -110,17 +102,17 @@ Compatibility with arbitrary modified libraries is not guaranteed.
 
 ## Windows runtime deployment
 
-The tested offline installer includes application-local
-Microsoft Visual C++ v14 runtime DLLs.
+The planned Windows installer excludes application-local
+Microsoft Visual C++ runtime DLLs, Universal C Runtime
+DLLs, Windows API-set DLLs and Qt translation files.
 
-No separate runtime installation was required during
-offline Windows Sandbox testing.
+A compatible Microsoft Visual C++ x64 Redistributable
+must be installed separately when required.
 
-Universal C Runtime and Windows API-set DLLs are excluded.
-QuickTray relies on the corresponding Windows system components.
+Official Microsoft download:
+https://aka.ms/vs/17/release/vc_redist.x64.exe
 
-Microsoft runtime redistribution information:
-https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+The proposed installer checks for the required runtime
+before proceeding with installation.
 
-Applicable redistribution permissions remain subject to
-verification before public binary distribution.
+Final deployment and compatibility testing remain pending.
