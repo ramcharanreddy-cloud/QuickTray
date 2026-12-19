@@ -117,9 +117,9 @@ begin
 
   if MsgBox(
     'QuickTray requires the Microsoft Visual C++ x64 Runtime.' +
-    #13#10#13#10 +
+    Chr(13) + Chr(10) + Chr(13) + Chr(10) +
     'Would you like to open the official Microsoft download?' +
-    #13#10#13#10 +
+    Chr(13) + Chr(10) + Chr(13) + Chr(10) +
     'Install the runtime and then run QuickTray Setup again.',
     mbConfirmation, MB_YESNO
   ) = IDYES then
