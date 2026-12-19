@@ -3,7 +3,7 @@
 ## Distribution
 
 QuickTray v1.1.1 is currently distributed as source code.
-A standalone Windows installer is being prepared.
+A standalone Windows installer has been prepared and functionally tested.
 
 QuickTray application code is licensed under MIT.
 Third-party components retain their respective licences
@@ -34,7 +34,7 @@ No commercial Qt licence is asserted.
 
 ## Windows runtime deployment
 
-The planned installer excludes Microsoft Visual C++
+The installer excludes Microsoft Visual C++
 runtime DLLs, Universal C Runtime DLLs and Windows
 API-set DLLs.
 

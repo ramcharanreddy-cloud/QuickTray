@@ -3,7 +3,7 @@
 ## Current distribution model
 
 QuickTray v1.1.1 is currently distributed as source code.
-A standalone Windows installer is being prepared.
+A standalone Windows installer has been prepared and functionally tested.
 
 Public binary distribution remains pending completion
 of licensing verification and installer testing.
@@ -102,7 +102,7 @@ Compatibility with arbitrary modified libraries is not guaranteed.
 
 ## Windows runtime deployment
 
-The planned Windows installer excludes application-local
+The Windows installer excludes application-local
 Microsoft Visual C++ runtime DLLs, Universal C Runtime
 DLLs, Windows API-set DLLs and Qt translation files.
 
@@ -112,7 +112,7 @@ must be installed separately when required.
 Official Microsoft download:
 https://aka.ms/vs/17/release/vc_redist.x64.exe
 
-The proposed installer checks for the required runtime
+The installer checks for the required runtime
 before proceeding with installation.
 
 Final deployment and compatibility testing remain pending.
