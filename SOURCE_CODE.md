@@ -36,7 +36,7 @@ QuickTray-hosted source archives:
 
 https://github.com/ramcharanreddy-cloud/QuickTray/releases/tag/upstream-6.12.0
 
-The planned upstream release will contain the five Qt and PySide6 source archives
+The published upstream release contains the five Qt and PySide6 source archives
 listed below, together with their SHA256 checksums.
 
 These archives are available independently of the application
